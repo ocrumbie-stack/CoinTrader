@@ -5,6 +5,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import Trading from "@/pages/trading";
 import ScreenerPage from "@/pages/screener";
+import { Bots } from "@/pages/bots";
 import NotFound from "@/pages/not-found";
 
 function Router() {
@@ -12,6 +13,7 @@ function Router() {
     <Switch>
       <Route path="/" component={Trading} />
       <Route path="/screener" component={ScreenerPage} />
+      <Route path="/bots" component={Bots} />
       <Route component={NotFound} />
     </Switch>
   );

@@ -1,4 +1,4 @@
-import { Home, TrendingUp, Wallet, History, Star, Settings, Search } from 'lucide-react';
+import { Home, TrendingUp, Wallet, History, Star, Settings, Search, Bot } from 'lucide-react';
 import { Link, useLocation } from 'wouter';
 import { cn } from '@/lib/utils';
 
@@ -12,6 +12,7 @@ export function Sidebar({ className }: SidebarProps) {
   const navItems = [
     { href: '/', icon: Home, label: 'Trading' },
     { href: '/screener', icon: Search, label: 'Screener' },
+    { href: '/bots', icon: Bot, label: 'Bots' },
     { href: '/portfolio', icon: Wallet, label: 'Portfolio' },
     { href: '/orders', icon: History, label: 'Orders' },
     { href: '/watchlist', icon: Star, label: 'Watchlist' },

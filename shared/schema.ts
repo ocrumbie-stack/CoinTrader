@@ -61,6 +61,19 @@ export const watchlists = pgTable("watchlists", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
+export const tradingBots = pgTable("trading_bots", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().references(() => users.id),
+  name: text("name").notNull(),
+  type: text("type").notNull(), // 'grid' | 'dca' | 'momentum' | 'rsi' | 'macd'
+  symbol: text("symbol").notNull(),
+  isActive: boolean("is_active").default(false),
+  config: jsonb("config").notNull(),
+  stats: jsonb("stats").notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
 export const insertUserSchema = createInsertSchema(users).omit({
   id: true,
   createdAt: true,
@@ -84,20 +97,27 @@ export const insertWatchlistSchema = createInsertSchema(watchlists).omit({
   createdAt: true,
 });
 
+export const insertTradingBotSchema = createInsertSchema(tradingBots).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
 export type User = typeof users.$inferSelect;
-export type InsertUser = z.infer<typeof insertUserSchema>;
-
 export type Cryptocurrency = typeof cryptocurrencies.$inferSelect;
-export type InsertCryptocurrency = z.infer<typeof insertCryptocurrencySchema>;
-
 export type Order = typeof orders.$inferSelect;
-export type InsertOrder = z.infer<typeof insertOrderSchema>;
-
 export type Portfolio = typeof portfolios.$inferSelect;
-export type InsertPortfolio = z.infer<typeof insertPortfolioSchema>;
-
 export type Watchlist = typeof watchlists.$inferSelect;
+export type TradingBot = typeof tradingBots.$inferSelect;
+
+export type InsertUser = z.infer<typeof insertUserSchema>;
+export type InsertCryptocurrency = z.infer<typeof insertCryptocurrencySchema>;
+export type InsertOrder = z.infer<typeof insertOrderSchema>;
+export type InsertPortfolio = z.infer<typeof insertPortfolioSchema>;
 export type InsertWatchlist = z.infer<typeof insertWatchlistSchema>;
+export type InsertTradingBot = z.infer<typeof insertTradingBotSchema>;
+
+
 
 // WebSocket message types
 export interface PriceUpdate {

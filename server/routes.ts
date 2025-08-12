@@ -3,11 +3,15 @@ import { createServer, type Server } from "http";
 import { WebSocketServer, WebSocket } from "ws";
 import { storage } from "./storage";
 import { calculateTechnicalIndicators } from "./technical-indicators";
-import { insertOrderSchema, insertWatchlistSchema } from "@shared/schema";
+import { insertOrderSchema, insertWatchlistSchema, insertTradingBotSchema } from "@shared/schema";
 import type { PriceUpdate, OrderBookData, CandlestickData } from "@shared/schema";
 
 export async function registerRoutes(app: Express): Promise<Server> {
   const httpServer = createServer(app);
+  
+  // Initialize trading bot engine
+  const { TradingBotEngine } = await import('./trading-bots');
+  const botEngine = new TradingBotEngine(storage);
 
   // WebSocket server for real-time data
   const wss = new WebSocketServer({ server: httpServer, path: '/ws' });
@@ -277,6 +281,58 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json(candlesticks);
     } catch (error) {
       res.status(500).json({ message: "Failed to fetch candlestick data" });
+    }
+  });
+
+  // Trading Bot routes
+  app.get("/api/bots/:userId", async (req, res) => {
+    try {
+      const bots = await botEngine.getUserBots(req.params.userId);
+      res.json(bots);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch trading bots" });
+    }
+  });
+
+  app.post("/api/bots", async (req, res) => {
+    try {
+      const botData = insertTradingBotSchema.parse(req.body);
+      const bot = await botEngine.createBot(botData.userId, {
+        name: botData.name,
+        type: botData.type as any,
+        symbol: botData.symbol,
+        config: botData.config as any
+      });
+      res.json(bot);
+    } catch (error) {
+      res.status(400).json({ message: "Failed to create trading bot" });
+    }
+  });
+
+  app.post("/api/bots/:botId/start", async (req, res) => {
+    try {
+      await botEngine.startBot(req.params.botId);
+      res.json({ message: "Bot started successfully" });
+    } catch (error) {
+      res.status(400).json({ message: "Failed to start bot" });
+    }
+  });
+
+  app.post("/api/bots/:botId/stop", async (req, res) => {
+    try {
+      await botEngine.stopBot(req.params.botId);
+      res.json({ message: "Bot stopped successfully" });
+    } catch (error) {
+      res.status(400).json({ message: "Failed to stop bot" });
+    }
+  });
+
+  app.delete("/api/bots/:botId", async (req, res) => {
+    try {
+      await botEngine.deleteBot(req.params.botId);
+      res.json({ message: "Bot deleted successfully" });
+    } catch (error) {
+      res.status(500).json({ message: "Failed to delete bot" });
     }
   });
 

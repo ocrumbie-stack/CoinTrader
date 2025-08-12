@@ -9,6 +9,8 @@ import {
   type InsertPortfolio,
   type Watchlist,
   type InsertWatchlist,
+  type TradingBot,
+  type InsertTradingBot,
   type PriceUpdate,
   type OrderBookData,
   type CandlestickData
@@ -42,6 +44,12 @@ export interface IStorage {
   getWatchlistByUser(userId: string): Promise<Watchlist[]>;
   addToWatchlist(watchlistItem: InsertWatchlist): Promise<Watchlist>;
   removeFromWatchlist(userId: string, symbol: string): Promise<void>;
+
+  // Trading Bot methods
+  createTradingBot(bot: InsertTradingBot): Promise<TradingBot>;
+  getTradingBotsByUser(userId: string): Promise<TradingBot[]>;
+  updateTradingBot(botId: string, updates: Partial<TradingBot>): Promise<void>;
+  deleteTradingBot(botId: string): Promise<void>;
 }
 
 export class MemStorage implements IStorage {
@@ -50,6 +58,7 @@ export class MemStorage implements IStorage {
   private orders: Map<string, Order>;
   private portfolios: Map<string, Portfolio>;
   private watchlists: Map<string, Watchlist>;
+  private tradingBots: Map<string, TradingBot>;
 
   constructor() {
     this.users = new Map();
@@ -57,6 +66,7 @@ export class MemStorage implements IStorage {
     this.orders = new Map();
     this.portfolios = new Map();
     this.watchlists = new Map();
+    this.tradingBots = new Map();
 
     // Initialize with some default cryptocurrencies
     this.initializeDefaultCryptos();
@@ -349,6 +359,39 @@ export class MemStorage implements IStorage {
     if (watchlistItem) {
       this.watchlists.delete(watchlistItem[0]);
     }
+  }
+
+  // Trading Bot methods
+  async createTradingBot(bot: InsertTradingBot): Promise<TradingBot> {
+    const id = randomUUID();
+    const newBot: TradingBot = {
+      ...bot,
+      id,
+      createdAt: new Date(),
+      updatedAt: new Date()
+    };
+    this.tradingBots.set(id, newBot);
+    return newBot;
+  }
+
+  async getTradingBotsByUser(userId: string): Promise<TradingBot[]> {
+    return Array.from(this.tradingBots.values())
+      .filter(bot => bot.userId === userId);
+  }
+
+  async updateTradingBot(botId: string, updates: Partial<TradingBot>): Promise<void> {
+    const bot = this.tradingBots.get(botId);
+    if (bot) {
+      this.tradingBots.set(botId, {
+        ...bot,
+        ...updates,
+        updatedAt: new Date()
+      });
+    }
+  }
+
+  async deleteTradingBot(botId: string): Promise<void> {
+    this.tradingBots.delete(botId);
   }
 }
 
