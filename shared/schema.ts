@@ -20,6 +20,13 @@ export const cryptocurrencies = pgTable("cryptocurrencies", {
   volume24h: decimal("volume_24h", { precision: 20, scale: 8 }).default("0"),
   high24h: decimal("high_24h", { precision: 20, scale: 8 }).default("0"),
   low24h: decimal("low_24h", { precision: 20, scale: 8 }).default("0"),
+  rsi: decimal("rsi", { precision: 5, scale: 2 }),
+  macd: decimal("macd", { precision: 10, scale: 6 }),
+  macdSignal: decimal("macd_signal", { precision: 10, scale: 6 }),
+  ma20: decimal("ma_20", { precision: 20, scale: 8 }),
+  ma50: decimal("ma_50", { precision: 20, scale: 8 }),
+  bollingerUpper: decimal("bollinger_upper", { precision: 20, scale: 8 }),
+  bollingerLower: decimal("bollinger_lower", { precision: 20, scale: 8 }),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
 

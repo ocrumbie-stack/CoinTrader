@@ -11,7 +11,7 @@ interface ScreenerProps {
   className?: string;
 }
 
-type SortField = 'symbol' | 'price' | 'change24h' | 'volume24h' | 'high24h' | 'low24h';
+type SortField = 'symbol' | 'price' | 'change24h' | 'volume24h' | 'high24h' | 'low24h' | 'rsi' | 'macd';
 type SortDirection = 'asc' | 'desc';
 
 export function Screener({ className }: ScreenerProps) {
@@ -21,6 +21,8 @@ export function Screener({ className }: ScreenerProps) {
   const [filterChange, setFilterChange] = useState<'all' | 'gainers' | 'losers'>('all');
   const [minVolume, setMinVolume] = useState('');
   const [showAdvanced, setShowAdvanced] = useState(false);
+  const [showTechnical, setShowTechnical] = useState(false);
+  const [rsiFilter, setRsiFilter] = useState<'all' | 'overbought' | 'oversold'>('all');
 
   const { cryptocurrencies, setSelectedSymbol, addToWatchlist, removeFromWatchlist, watchlist } = useTrading();
   const { priceUpdates } = useWebSocket();
@@ -65,6 +67,13 @@ export function Screener({ className }: ScreenerProps) {
       filtered = filtered.filter(crypto => parseFloat(crypto.volume24h || '0') >= minVol);
     }
 
+    // RSI filter
+    if (rsiFilter === 'overbought') {
+      filtered = filtered.filter(crypto => parseFloat(crypto.rsi || '50') > 70);
+    } else if (rsiFilter === 'oversold') {
+      filtered = filtered.filter(crypto => parseFloat(crypto.rsi || '50') < 30);
+    }
+
     // Sort
     filtered.sort((a, b) => {
       let aValue: number, bValue: number;
@@ -93,6 +102,14 @@ export function Screener({ className }: ScreenerProps) {
         case 'low24h':
           aValue = parseFloat(a.low24h || '0');
           bValue = parseFloat(b.low24h || '0');
+          break;
+        case 'rsi':
+          aValue = parseFloat(a.rsi || '50');
+          bValue = parseFloat(b.rsi || '50');
+          break;
+        case 'macd':
+          aValue = parseFloat(a.macd || '0');
+          bValue = parseFloat(b.macd || '0');
           break;
         default:
           return 0;
@@ -181,15 +198,28 @@ export function Screener({ className }: ScreenerProps) {
       {/* Header */}
       <div className="h-12 bg-trading-panel border-b border-trading-border flex items-center justify-between px-4">
         <h2 className="text-lg font-semibold">Crypto Screener</h2>
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={() => setShowAdvanced(!showAdvanced)}
-          className="bg-trading-border border-trading-border hover:bg-trading-border/80"
-        >
-          <Filter className="w-4 h-4 mr-2" />
-          Filters
-        </Button>
+        <div className="flex gap-2">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setShowAdvanced(!showAdvanced)}
+            className="bg-trading-border border-trading-border hover:bg-trading-border/80"
+          >
+            <Filter className="w-4 h-4 mr-2" />
+            Filters
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setShowTechnical(!showTechnical)}
+            className={cn(
+              "bg-trading-border border-trading-border hover:bg-trading-border/80",
+              showTechnical && "bg-trading-buy/20 border-trading-buy text-trading-buy"
+            )}
+          >
+            Technical
+          </Button>
+        </div>
       </div>
 
       {/* Filters */}
@@ -241,7 +271,22 @@ export function Screener({ className }: ScreenerProps) {
                   <SelectItem value="volume24h">Volume 24h</SelectItem>
                   <SelectItem value="change24h">Price Change</SelectItem>
                   <SelectItem value="price">Price</SelectItem>
+                  <SelectItem value="rsi">RSI</SelectItem>
+                  <SelectItem value="macd">MACD</SelectItem>
                   <SelectItem value="symbol">Symbol</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="flex-1">
+              <label className="block text-xs text-text-secondary mb-2">RSI Filter</label>
+              <Select value={rsiFilter} onValueChange={(value: any) => setRsiFilter(value)}>
+                <SelectTrigger className="bg-trading-bg border-trading-border">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All RSI</SelectItem>
+                  <SelectItem value="overbought">Overbought (&gt;70)</SelectItem>
+                  <SelectItem value="oversold">Oversold (&lt;30)</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -250,7 +295,10 @@ export function Screener({ className }: ScreenerProps) {
       </div>
 
       {/* Table Header */}
-      <div className="grid grid-cols-8 gap-4 px-4 py-3 bg-trading-panel border-b border-trading-border text-xs font-medium text-text-secondary">
+      <div className={cn(
+        "grid gap-4 px-4 py-3 bg-trading-panel border-b border-trading-border text-xs font-medium text-text-secondary",
+        showTechnical ? "grid-cols-10" : "grid-cols-8"
+      )}>
         <div className="col-span-2">
           <SortButton field="symbol">Symbol</SortButton>
         </div>
@@ -263,6 +311,16 @@ export function Screener({ className }: ScreenerProps) {
         <div className="text-right">
           <SortButton field="volume24h">Volume</SortButton>
         </div>
+        {showTechnical && (
+          <>
+            <div className="text-right">
+              <SortButton field="rsi">RSI</SortButton>
+            </div>
+            <div className="text-right">
+              <SortButton field="macd">MACD</SortButton>
+            </div>
+          </>
+        )}
         <div className="text-right">
           <SortButton field="high24h">24h High</SortButton>
         </div>
@@ -289,10 +347,29 @@ export function Screener({ className }: ScreenerProps) {
           const changeNum = parseFloat(crypto.priceChange24h || '0');
           const inWatchlist = isInWatchlist(crypto.symbol);
 
+          const getRSIColor = (rsi: string) => {
+            const rsiValue = parseFloat(rsi || '50');
+            if (rsiValue > 70) return 'text-loss'; // Overbought
+            if (rsiValue < 30) return 'text-profit'; // Oversold
+            return 'text-text-secondary';
+          };
+
+          const getMACD = () => {
+            const macd = parseFloat(crypto.macd || '0');
+            const signal = parseFloat(crypto.macdSignal || '0');
+            const color = macd > signal ? 'text-profit' : 'text-loss';
+            return { value: macd.toFixed(6), color };
+          };
+
+          const macdData = getMACD();
+
           return (
             <div
               key={crypto.id}
-              className="grid grid-cols-8 gap-4 px-4 py-3 hover:bg-trading-bg/50 border-b border-trading-border/50 cursor-pointer group"
+              className={cn(
+                "grid gap-4 px-4 py-3 hover:bg-trading-bg/50 border-b border-trading-border/50 cursor-pointer group",
+                showTechnical ? "grid-cols-10" : "grid-cols-8"
+              )}
               onClick={() => setSelectedSymbol(crypto.symbol)}
             >
               <div className="col-span-2 flex items-center space-x-3">
@@ -319,6 +396,18 @@ export function Screener({ className }: ScreenerProps) {
               <div className="text-right font-mono text-sm text-text-secondary">
                 {formatVolume(crypto.volume24h || '0')}
               </div>
+
+              {showTechnical && (
+                <>
+                  <div className={cn("text-right font-mono text-sm", getRSIColor(crypto.rsi || '50'))}>
+                    {parseFloat(crypto.rsi || '50').toFixed(1)}
+                  </div>
+                  
+                  <div className={cn("text-right font-mono text-sm", macdData.color)}>
+                    {macdData.value}
+                  </div>
+                </>
+              )}
 
               <div className="text-right font-mono text-sm text-text-secondary">
                 ${formatPrice(crypto.high24h || '0')}
@@ -373,6 +462,18 @@ export function Screener({ className }: ScreenerProps) {
               <div className="w-2 h-2 bg-loss rounded-full"></div>
               <span className="text-xs">Losers: {enrichedCryptos.filter(c => parseFloat(c.priceChange24h || '0') < 0).length}</span>
             </div>
+            {showTechnical && (
+              <>
+                <div className="flex items-center space-x-1">
+                  <div className="w-2 h-2 bg-orange-500 rounded-full"></div>
+                  <span className="text-xs">Overbought: {enrichedCryptos.filter(c => parseFloat(c.rsi || '50') > 70).length}</span>
+                </div>
+                <div className="flex items-center space-x-1">
+                  <div className="w-2 h-2 bg-blue-500 rounded-full"></div>
+                  <span className="text-xs">Oversold: {enrichedCryptos.filter(c => parseFloat(c.rsi || '50') < 30).length}</span>
+                </div>
+              </>
+            )}
           </div>
         </div>
       </div>

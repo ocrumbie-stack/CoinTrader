@@ -2,6 +2,7 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { WebSocketServer, WebSocket } from "ws";
 import { storage } from "./storage";
+import { calculateTechnicalIndicators } from "./technical-indicators";
 import { insertOrderSchema, insertWatchlistSchema } from "@shared/schema";
 import type { PriceUpdate, OrderBookData, CandlestickData } from "@shared/schema";
 
@@ -110,6 +111,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         const volumeChange = (Math.random() - 0.5) * 0.01;
         const newVolume = currentVolume * (1 + volumeChange);
         
+        const technicalData = calculateTechnicalIndicators(newPrice);
         storage.updateCryptocurrency({
           id: crypto.id,
           symbol: crypto.symbol,
@@ -119,6 +121,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
           volume24h: newVolume.toFixed(2),
           high24h: Math.max(parseFloat(crypto.high24h || '0'), newPrice).toFixed(2),
           low24h: Math.min(parseFloat(crypto.low24h || '0'), newPrice).toFixed(2),
+          rsi: technicalData.rsi.toString(),
+          macd: technicalData.macd.toString(),
+          macdSignal: technicalData.macdSignal.toString(),
+          ma20: technicalData.ma20.toString(),
+          ma50: technicalData.ma50.toString(),
+          bollingerUpper: technicalData.bollingerUpper.toString(),
+          bollingerLower: technicalData.bollingerLower.toString(),
         });
       });
     });

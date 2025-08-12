@@ -14,6 +14,7 @@ import {
   type CandlestickData
 } from "@shared/schema";
 import { randomUUID } from "crypto";
+import { calculateTechnicalIndicators } from "./technical-indicators";
 
 export interface IStorage {
   // User methods
@@ -166,8 +167,20 @@ export class MemStorage implements IStorage {
     ];
 
     defaultCryptos.forEach(crypto => {
+      const technicalData = calculateTechnicalIndicators(parseFloat(crypto.currentPrice));
       this.cryptocurrencies.set(crypto.id, {
         ...crypto,
+        rsi: technicalData.rsi.toString(),
+        macd: technicalData.macd.toString(),
+        macdSignal: technicalData.macdSignal.toString(),
+        ma20: technicalData.ma20.toString(),
+        ma50: technicalData.ma50.toString(),
+        bollingerUpper: technicalData.bollingerUpper.toString(),
+        bollingerLower: technicalData.bollingerLower.toString(),
+        volume24h: crypto.volume24h || '0',
+        high24h: crypto.high24h || '0',
+        low24h: crypto.low24h || '0',
+        priceChange24h: crypto.priceChange24h || '0',
         updatedAt: new Date()
       });
     });
@@ -230,11 +243,15 @@ export class MemStorage implements IStorage {
     return Array.from(this.cryptocurrencies.values());
   }
 
-  async updateCryptocurrency(crypto: InsertCryptocurrency): Promise<void> {
-    this.cryptocurrencies.set(crypto.id, {
-      ...crypto,
-      updatedAt: new Date()
-    });
+  async updateCryptocurrency(crypto: any): Promise<void> {
+    const existing = this.cryptocurrencies.get(crypto.id);
+    if (existing) {
+      this.cryptocurrencies.set(crypto.id, {
+        ...existing,
+        ...crypto,
+        updatedAt: new Date()
+      });
+    }
   }
 
   // Order methods
@@ -245,6 +262,8 @@ export class MemStorage implements IStorage {
       id,
       status: 'open',
       filledAmount: '0',
+      price: order.price || null,
+      total: order.total || null,
       createdAt: new Date(),
       updatedAt: new Date()
     };
@@ -255,7 +274,7 @@ export class MemStorage implements IStorage {
   async getOrdersByUser(userId: string): Promise<Order[]> {
     return Array.from(this.orders.values())
       .filter(order => order.userId === userId)
-      .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
+      .sort((a, b) => (b.createdAt?.getTime() || 0) - (a.createdAt?.getTime() || 0));
   }
 
   async getOpenOrders(): Promise<Order[]> {

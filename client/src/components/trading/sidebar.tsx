@@ -28,14 +28,14 @@ export function Sidebar({ className }: SidebarProps) {
           const isActive = location === item.href;
           return (
             <Link key={item.href} href={item.href}>
-              <a className={cn(
-                "w-10 h-10 flex items-center justify-center rounded-lg transition-colors",
+              <div className={cn(
+                "w-10 h-10 flex items-center justify-center rounded-lg transition-colors cursor-pointer",
                 isActive 
                   ? "bg-trading-buy/20 text-trading-buy" 
                   : "text-text-secondary hover:bg-trading-border hover:text-text-primary"
               )}>
                 <item.icon className="w-4 h-4" />
-              </a>
+              </div>
             </Link>
           );
         })}
