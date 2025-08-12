@@ -36,6 +36,12 @@ Preferred communication style: Simple, everyday language.
 - **Order Book** - Live bid/ask data with depth visualization
 - **Price Charts** - Candlestick charts with multiple timeframes
 - **Live Data Feed** - WebSocket-powered real-time price updates
+- **Crypto Screener** - Advanced filtering and sorting of cryptocurrencies with real-time data
+  - Search by symbol or name
+  - Filter by gainers/losers
+  - Sort by price, volume, change, and other metrics
+  - Quick watchlist management and trading access
+  - Advanced filters for volume thresholds
 
 ## Development Setup
 - **Monorepo Structure** - Shared types and utilities between client and server

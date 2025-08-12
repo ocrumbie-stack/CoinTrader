@@ -1,4 +1,5 @@
-import { Home, TrendingUp, Wallet, History, Star, Settings } from 'lucide-react';
+import { Home, TrendingUp, Wallet, History, Star, Settings, Search } from 'lucide-react';
+import { Link, useLocation } from 'wouter';
 import { cn } from '@/lib/utils';
 
 interface SidebarProps {
@@ -6,6 +7,16 @@ interface SidebarProps {
 }
 
 export function Sidebar({ className }: SidebarProps) {
+  const [location] = useLocation();
+
+  const navItems = [
+    { href: '/', icon: Home, label: 'Trading' },
+    { href: '/screener', icon: Search, label: 'Screener' },
+    { href: '/portfolio', icon: Wallet, label: 'Portfolio' },
+    { href: '/orders', icon: History, label: 'Orders' },
+    { href: '/watchlist', icon: Star, label: 'Watchlist' },
+  ];
+
   return (
     <div className={cn("w-16 bg-trading-panel border-r border-trading-border flex flex-col items-center py-4 space-y-6", className)}>
       <div className="w-10 h-10 bg-trading-buy rounded-lg flex items-center justify-center">
@@ -13,27 +24,27 @@ export function Sidebar({ className }: SidebarProps) {
       </div>
       
       <nav className="flex flex-col space-y-4">
-        <a href="#" className="w-10 h-10 flex items-center justify-center rounded-lg bg-trading-buy/20 text-trading-buy hover:bg-trading-buy/30 transition-colors">
-          <Home className="w-4 h-4" />
-        </a>
-        <a href="#" className="w-10 h-10 flex items-center justify-center rounded-lg text-text-secondary hover:bg-trading-border hover:text-text-primary transition-colors">
-          <TrendingUp className="w-4 h-4" />
-        </a>
-        <a href="#" className="w-10 h-10 flex items-center justify-center rounded-lg text-text-secondary hover:bg-trading-border hover:text-text-primary transition-colors">
-          <Wallet className="w-4 h-4" />
-        </a>
-        <a href="#" className="w-10 h-10 flex items-center justify-center rounded-lg text-text-secondary hover:bg-trading-border hover:text-text-primary transition-colors">
-          <History className="w-4 h-4" />
-        </a>
-        <a href="#" className="w-10 h-10 flex items-center justify-center rounded-lg text-text-secondary hover:bg-trading-border hover:text-text-primary transition-colors">
-          <Star className="w-4 h-4" />
-        </a>
+        {navItems.map((item) => {
+          const isActive = location === item.href;
+          return (
+            <Link key={item.href} href={item.href}>
+              <a className={cn(
+                "w-10 h-10 flex items-center justify-center rounded-lg transition-colors",
+                isActive 
+                  ? "bg-trading-buy/20 text-trading-buy" 
+                  : "text-text-secondary hover:bg-trading-border hover:text-text-primary"
+              )}>
+                <item.icon className="w-4 h-4" />
+              </a>
+            </Link>
+          );
+        })}
       </nav>
       
       <div className="mt-auto">
-        <a href="#" className="w-10 h-10 flex items-center justify-center rounded-lg text-text-secondary hover:bg-trading-border hover:text-text-primary transition-colors">
+        <button className="w-10 h-10 flex items-center justify-center rounded-lg text-text-secondary hover:bg-trading-border hover:text-text-primary transition-colors">
           <Settings className="w-4 h-4" />
-        </a>
+        </button>
       </div>
     </div>
   );

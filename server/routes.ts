@@ -91,8 +91,38 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   }
 
-  // Simulate real-time price updates
+  // Simulate real-time price updates with small volatility
   setInterval(() => {
+    // Update cryptocurrency prices with small random changes
+    storage.getAllCryptocurrencies().then(cryptos => {
+      cryptos.forEach(crypto => {
+        const currentPrice = parseFloat(crypto.currentPrice);
+        const volatility = 0.002; // 0.2% max change per update
+        const change = (Math.random() - 0.5) * volatility;
+        const newPrice = currentPrice * (1 + change);
+        
+        // Update 24h change based on price movement
+        const currentChange = parseFloat(crypto.priceChange24h || '0');
+        const newChange = currentChange + (change * 100);
+        
+        // Update volume slightly
+        const currentVolume = parseFloat(crypto.volume24h || '0');
+        const volumeChange = (Math.random() - 0.5) * 0.01;
+        const newVolume = currentVolume * (1 + volumeChange);
+        
+        storage.updateCryptocurrency({
+          id: crypto.id,
+          symbol: crypto.symbol,
+          name: crypto.name,
+          currentPrice: newPrice.toFixed(crypto.symbol.includes('USDT') && newPrice < 1 ? 6 : 2),
+          priceChange24h: Math.max(-10, Math.min(10, newChange)).toFixed(2),
+          volume24h: newVolume.toFixed(2),
+          high24h: Math.max(parseFloat(crypto.high24h || '0'), newPrice).toFixed(2),
+          low24h: Math.min(parseFloat(crypto.low24h || '0'), newPrice).toFixed(2),
+        });
+      });
+    });
+    
     sendPriceUpdates();
     sendOrderBookData();
   }, 1000);

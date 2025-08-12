@@ -102,6 +102,66 @@ export class MemStorage implements IStorage {
         volume24h: '5678.90',
         high24h: '6.58',
         low24h: '6.35'
+      },
+      {
+        id: 'sol-usdt',
+        symbol: 'SOL/USDT',
+        name: 'Solana',
+        currentPrice: '98.75',
+        priceChange24h: '5.2',
+        volume24h: '12345.67',
+        high24h: '102.30',
+        low24h: '94.80'
+      },
+      {
+        id: 'matic-usdt',
+        symbol: 'MATIC/USDT',
+        name: 'Polygon',
+        currentPrice: '0.824',
+        priceChange24h: '-2.1',
+        volume24h: '6789.45',
+        high24h: '0.851',
+        low24h: '0.812'
+      },
+      {
+        id: 'avax-usdt',
+        symbol: 'AVAX/USDT',
+        name: 'Avalanche',
+        currentPrice: '36.45',
+        priceChange24h: '3.7',
+        volume24h: '4567.89',
+        high24h: '37.20',
+        low24h: '35.10'
+      },
+      {
+        id: 'link-usdt',
+        symbol: 'LINK/USDT',
+        name: 'Chainlink',
+        currentPrice: '14.89',
+        priceChange24h: '-1.5',
+        volume24h: '3456.78',
+        high24h: '15.25',
+        low24h: '14.60'
+      },
+      {
+        id: 'atom-usdt',
+        symbol: 'ATOM/USDT',
+        name: 'Cosmos',
+        currentPrice: '9.67',
+        priceChange24h: '2.9',
+        volume24h: '2345.67',
+        high24h: '9.95',
+        low24h: '9.35'
+      },
+      {
+        id: 'uni-usdt',
+        symbol: 'UNI/USDT',
+        name: 'Uniswap',
+        currentPrice: '7.23',
+        priceChange24h: '-3.2',
+        volume24h: '1987.65',
+        high24h: '7.56',
+        low24h: '7.12'
       }
     ];
 
@@ -109,6 +169,22 @@ export class MemStorage implements IStorage {
       this.cryptocurrencies.set(crypto.id, {
         ...crypto,
         updatedAt: new Date()
+      });
+    });
+
+    // Add default watchlist items for demo user
+    const defaultWatchlist = [
+      { userId: 'demo-user-123', symbol: 'BTC/USDT' },
+      { userId: 'demo-user-123', symbol: 'ETH/USDT' },
+      { userId: 'demo-user-123', symbol: 'SOL/USDT' }
+    ];
+
+    defaultWatchlist.forEach(item => {
+      const id = randomUUID();
+      this.watchlists.set(id, {
+        id,
+        ...item,
+        createdAt: new Date()
       });
     });
   }
