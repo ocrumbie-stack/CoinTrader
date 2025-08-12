@@ -1,0 +1,72 @@
+# Overview
+
+This is a comprehensive cryptocurrency trading platform built with React and Express.js. The application provides a full-featured trading interface with real-time price updates, order management, portfolio tracking, and WebSocket-powered live data feeds. It simulates a professional trading environment with features like order books, charts, watchlists, and various order types.
+
+# User Preferences
+
+Preferred communication style: Simple, everyday language.
+
+# System Architecture
+
+## Frontend Architecture
+- **React with TypeScript** - Modern component-based UI with type safety
+- **Vite** - Fast development build tool with hot module replacement
+- **Wouter** - Lightweight client-side routing
+- **TanStack Query** - Server state management with caching and background updates
+- **Tailwind CSS** - Utility-first styling framework
+- **shadcn/ui** - Pre-built component library with Radix UI primitives
+- **Recharts** - Chart visualization for trading data
+
+## Backend Architecture
+- **Express.js** - RESTful API server with TypeScript
+- **WebSocket Server** - Real-time data streaming for price updates and order book
+- **In-Memory Storage** - Development storage layer with interface for easy database integration
+- **Drizzle ORM** - Type-safe database toolkit configured for PostgreSQL
+
+## Data Management
+- **Database Schema** - Comprehensive tables for users, cryptocurrencies, orders, portfolios, and watchlists
+- **Real-time Updates** - WebSocket connections broadcast price changes and order book updates
+- **Query Caching** - Client-side caching with automatic invalidation and background refetching
+- **Type Safety** - Shared schema types between frontend and backend using Zod validation
+
+## Trading Features
+- **Order Management** - Support for market, limit, and stop orders with partial fills
+- **Portfolio Tracking** - Real-time balance calculations and P&L tracking
+- **Watchlist System** - Customizable cryptocurrency monitoring
+- **Order Book** - Live bid/ask data with depth visualization
+- **Price Charts** - Candlestick charts with multiple timeframes
+- **Live Data Feed** - WebSocket-powered real-time price updates
+
+## Development Setup
+- **Monorepo Structure** - Shared types and utilities between client and server
+- **Hot Reloading** - Development server with automatic restart and browser refresh
+- **TypeScript Configuration** - Strict type checking with path mapping for clean imports
+- **Build Process** - Separate client and server builds with optimized production bundles
+
+# External Dependencies
+
+## Database
+- **Neon Database** - Serverless PostgreSQL database (configured via `@neondatabase/serverless`)
+- **Drizzle Kit** - Database migrations and schema management
+
+## UI Framework
+- **Radix UI** - Comprehensive primitive components for accessible UI elements
+- **Lucide React** - Icon library for consistent iconography
+- **Embla Carousel** - Touch-friendly carousel component
+
+## Development Tools
+- **Replit Integration** - Runtime error overlay and cartographer for development environment
+- **PostCSS** - CSS processing with Tailwind integration
+- **ESBuild** - Fast bundling for production server builds
+
+## Real-time Communication
+- **WebSocket (ws)** - Native WebSocket implementation for real-time data streaming
+- **Custom WebSocket Hooks** - React hooks for managing WebSocket connections and data
+
+## Data Visualization
+- **Recharts** - React charting library for trading charts and visualizations
+- **Date-fns** - Date manipulation and formatting utilities
+
+## Form Management
+- **React Hook Form** - Form state management with validation
+- **Hookform Resolvers** - Integration with Zod for form validation

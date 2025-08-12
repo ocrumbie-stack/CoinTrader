@@ -1,0 +1,245 @@
+import type { Express } from "express";
+import { createServer, type Server } from "http";
+import { WebSocketServer, WebSocket } from "ws";
+import { storage } from "./storage";
+import { insertOrderSchema, insertWatchlistSchema } from "@shared/schema";
+import type { PriceUpdate, OrderBookData, CandlestickData } from "@shared/schema";
+
+export async function registerRoutes(app: Express): Promise<Server> {
+  const httpServer = createServer(app);
+
+  // WebSocket server for real-time data
+  const wss = new WebSocketServer({ server: httpServer, path: '/ws' });
+
+  // Store connected clients
+  const clients = new Set<WebSocket>();
+
+  wss.on('connection', (ws) => {
+    clients.add(ws);
+    console.log('Client connected. Total clients:', clients.size);
+
+    ws.on('close', () => {
+      clients.delete(ws);
+      console.log('Client disconnected. Total clients:', clients.size);
+    });
+
+    ws.on('error', (error) => {
+      console.error('WebSocket error:', error);
+      clients.delete(ws);
+    });
+
+    // Send initial data
+    sendPriceUpdates(ws);
+    sendOrderBookData(ws);
+  });
+
+  // Broadcast to all connected clients
+  function broadcast(data: any) {
+    const message = JSON.stringify(data);
+    clients.forEach(client => {
+      if (client.readyState === WebSocket.OPEN) {
+        client.send(message);
+      }
+    });
+  }
+
+  function sendPriceUpdates(ws?: WebSocket) {
+    storage.getAllCryptocurrencies().then(cryptos => {
+      const updates: PriceUpdate[] = cryptos.map(crypto => ({
+        symbol: crypto.symbol,
+        price: crypto.currentPrice,
+        priceChange24h: crypto.priceChange24h || '0',
+        volume24h: crypto.volume24h || '0',
+        high24h: crypto.high24h || '0',
+        low24h: crypto.low24h || '0',
+        timestamp: Date.now()
+      }));
+
+      const message = { type: 'priceUpdates', data: updates };
+      
+      if (ws && ws.readyState === WebSocket.OPEN) {
+        ws.send(JSON.stringify(message));
+      } else {
+        broadcast(message);
+      }
+    });
+  }
+
+  function sendOrderBookData(ws?: WebSocket) {
+    // Generate mock order book data
+    const orderBook: OrderBookData = {
+      symbol: 'BTC/USDT',
+      bids: [
+        { price: '43248.75', amount: '0.0334', total: '1444.71' },
+        { price: '43247.50', amount: '0.0789', total: '3412.43' },
+        { price: '43245.00', amount: '0.1523', total: '6586.21' }
+      ],
+      asks: [
+        { price: '43255.00', amount: '0.0245', total: '1059.75' },
+        { price: '43252.50', amount: '0.0892', total: '3858.12' },
+        { price: '43251.25', amount: '0.1567', total: '6777.47' }
+      ],
+      timestamp: Date.now()
+    };
+
+    const message = { type: 'orderBook', data: orderBook };
+    
+    if (ws && ws.readyState === WebSocket.OPEN) {
+      ws.send(JSON.stringify(message));
+    } else {
+      broadcast(message);
+    }
+  }
+
+  // Simulate real-time price updates
+  setInterval(() => {
+    sendPriceUpdates();
+    sendOrderBookData();
+  }, 1000);
+
+  // REST API Routes
+
+  // Get all cryptocurrencies
+  app.get("/api/cryptocurrencies", async (req, res) => {
+    try {
+      const cryptos = await storage.getAllCryptocurrencies();
+      res.json(cryptos);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch cryptocurrencies" });
+    }
+  });
+
+  // Get cryptocurrency by symbol
+  app.get("/api/cryptocurrencies/:symbol", async (req, res) => {
+    try {
+      const crypto = await storage.getCryptocurrency(req.params.symbol);
+      if (!crypto) {
+        return res.status(404).json({ message: "Cryptocurrency not found" });
+      }
+      res.json(crypto);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch cryptocurrency" });
+    }
+  });
+
+  // Create order (simulated)
+  app.post("/api/orders", async (req, res) => {
+    try {
+      const orderData = insertOrderSchema.parse(req.body);
+      const order = await storage.createOrder(orderData);
+      
+      // Simulate order execution for market orders
+      if (order.type === 'market') {
+        await storage.updateOrderStatus(order.id, 'filled', order.amount);
+        
+        // Update portfolio
+        const crypto = await storage.getCryptocurrency(order.symbol);
+        if (crypto) {
+          await storage.updatePortfolio(
+            order.userId, 
+            order.symbol, 
+            order.amount, 
+            crypto.currentPrice
+          );
+        }
+      }
+
+      res.json(order);
+    } catch (error) {
+      res.status(400).json({ message: "Failed to create order" });
+    }
+  });
+
+  // Get user orders
+  app.get("/api/orders/:userId", async (req, res) => {
+    try {
+      const orders = await storage.getOrdersByUser(req.params.userId);
+      res.json(orders);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch orders" });
+    }
+  });
+
+  // Get user portfolio
+  app.get("/api/portfolio/:userId", async (req, res) => {
+    try {
+      const portfolio = await storage.getPortfolioByUser(req.params.userId);
+      res.json(portfolio);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch portfolio" });
+    }
+  });
+
+  // Get user watchlist
+  app.get("/api/watchlist/:userId", async (req, res) => {
+    try {
+      const watchlist = await storage.getWatchlistByUser(req.params.userId);
+      res.json(watchlist);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch watchlist" });
+    }
+  });
+
+  // Add to watchlist
+  app.post("/api/watchlist", async (req, res) => {
+    try {
+      const watchlistData = insertWatchlistSchema.parse(req.body);
+      const watchlistItem = await storage.addToWatchlist(watchlistData);
+      res.json(watchlistItem);
+    } catch (error) {
+      res.status(400).json({ message: "Failed to add to watchlist" });
+    }
+  });
+
+  // Remove from watchlist
+  app.delete("/api/watchlist/:userId/:symbol", async (req, res) => {
+    try {
+      await storage.removeFromWatchlist(req.params.userId, req.params.symbol);
+      res.json({ message: "Removed from watchlist" });
+    } catch (error) {
+      res.status(500).json({ message: "Failed to remove from watchlist" });
+    }
+  });
+
+  // Get candlestick data (mock data for now)
+  app.get("/api/candlestick/:symbol", async (req, res) => {
+    try {
+      const { symbol } = req.params;
+      const crypto = await storage.getCryptocurrency(symbol);
+      
+      if (!crypto) {
+        return res.status(404).json({ message: "Cryptocurrency not found" });
+      }
+
+      // Generate mock candlestick data
+      const now = Date.now();
+      const candlesticks: CandlestickData[] = [];
+      const basePrice = parseFloat(crypto.currentPrice);
+      
+      for (let i = 100; i >= 0; i--) {
+        const timestamp = now - (i * 60000); // 1 minute intervals
+        const volatility = 0.001; // 0.1% volatility
+        const open = basePrice * (1 + (Math.random() - 0.5) * volatility);
+        const high = open * (1 + Math.random() * volatility);
+        const low = open * (1 - Math.random() * volatility);
+        const close = open * (1 + (Math.random() - 0.5) * volatility);
+        const volume = Math.random() * 100;
+
+        candlesticks.push({
+          timestamp,
+          open: open.toFixed(2),
+          high: high.toFixed(2),
+          low: low.toFixed(2),
+          close: close.toFixed(2),
+          volume: volume.toFixed(2)
+        });
+      }
+
+      res.json(candlesticks);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch candlestick data" });
+    }
+  });
+
+  return httpServer;
+}
