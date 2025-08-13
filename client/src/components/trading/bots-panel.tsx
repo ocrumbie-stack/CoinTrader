@@ -11,7 +11,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { cn } from '@/lib/utils';
-import { apiRequest } from '@/lib/queryClient';
+
 import { Bot, Play, Pause, Trash2, Plus, TrendingUp, Activity } from 'lucide-react';
 
 interface TradingBot {
@@ -83,54 +83,89 @@ export function BotsPanel({ className }: BotsPanelProps) {
   });
 
   const createBotMutation = useMutation({
-    mutationFn: (data: CreateBotForm) => apiRequest('/api/bots', {
-      method: 'POST',
-      body: JSON.stringify({
-        userId,
-        name: data.name,
-        type: data.type,
-        symbol: 'BTC/USDT', // Default trading pair for bot management panel
-        config: {
-          baseAmount: '10',
-          rsiLower: data.rsiLower,
-          rsiUpper: data.rsiUpper,
-          dcaAmount: '10',
-          dcaInterval: data.dcaInterval,
-          fastEma: data.fastEma,
-          slowEma: data.slowEma,
-          longEma: data.longEma
+    mutationFn: async (data: CreateBotForm) => {
+      const response = await fetch('/api/bots', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
         },
-        stats: {
-          ordersExecuted: 0,
-          totalVolume: '0',
-          totalProfit: '0',
-          winRate: 0
-        }
-      })
-    }),
-    onSuccess: () => {
+        body: JSON.stringify({
+          userId,
+          name: data.name,
+          type: data.type,
+          symbol: 'BTC/USDT', // Default trading pair for bot management panel
+          isActive: false,
+          config: {
+            baseAmount: '10',
+            rsiLower: data.rsiLower,
+            rsiUpper: data.rsiUpper,
+            dcaAmount: '10',
+            dcaInterval: data.dcaInterval,
+            fastEma: data.fastEma,
+            slowEma: data.slowEma,
+            longEma: data.longEma
+          },
+          stats: {
+            ordersExecuted: 0,
+            totalVolume: '0',
+            totalProfit: '0',
+            winRate: 0
+          }
+        })
+      });
+      
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.message || 'Failed to create bot');
+      }
+      
+      return await response.json();
+    },
+    onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ['/api/bots', userId] });
       setCreateDialogOpen(false);
       form.reset();
+      
+      // Show success notification
+      const toast = document.createElement('div');
+      toast.className = 'fixed top-4 right-4 bg-profit text-white px-4 py-2 rounded-lg shadow-lg z-50 text-sm font-medium';
+      toast.textContent = `${data.name} bot created successfully!`;
+      document.body.appendChild(toast);
+      
+      setTimeout(() => {
+        toast.remove();
+      }, 3000);
     }
   });
 
   const startBotMutation = useMutation({
-    mutationFn: (botId: string) => apiRequest(`/api/bots/${botId}/start`, { method: 'POST' }),
+    mutationFn: async (botId: string) => {
+      const response = await fetch(`/api/bots/${botId}/start`, { method: 'POST' });
+      if (!response.ok) throw new Error('Failed to start bot');
+      return response.json();
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/bots', userId] });
     }
   });
 
   const stopBotMutation = useMutation({
-    mutationFn: (botId: string) => apiRequest(`/api/bots/${botId}/stop`, { method: 'POST' }),
+    mutationFn: async (botId: string) => {
+      const response = await fetch(`/api/bots/${botId}/stop`, { method: 'POST' });
+      if (!response.ok) throw new Error('Failed to stop bot');
+      return response.json();
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/bots', userId] });
     }
   });
 
   const deleteBotMutation = useMutation({
-    mutationFn: (botId: string) => apiRequest(`/api/bots/${botId}`, { method: 'DELETE' }),
+    mutationFn: async (botId: string) => {
+      const response = await fetch(`/api/bots/${botId}`, { method: 'DELETE' });
+      if (!response.ok) throw new Error('Failed to delete bot');
+      return response.json();
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/bots', userId] });
     }
@@ -165,7 +200,10 @@ export function BotsPanel({ className }: BotsPanelProps) {
           </DialogTrigger>
           <DialogContent className="bg-trading-panel border-trading-border">
             <DialogHeader>
-              <DialogTitle>Create Trading Bot</DialogTitle>
+              <DialogTitle className="text-lg font-semibold text-text-primary">Create Trading Bot</DialogTitle>
+              <p className="text-sm text-text-secondary mt-1">
+                Configure your automated trading strategy for BTC/USDT
+              </p>
             </DialogHeader>
             <Form {...form}>
               <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
