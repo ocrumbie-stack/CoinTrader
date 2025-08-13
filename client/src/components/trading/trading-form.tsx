@@ -140,18 +140,26 @@ export function TradingForm({ className }: TradingFormProps) {
       
       return await response.json();
     },
-    onSuccess: () => {
+    onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ['/api/bots', userId] });
       setShowBotDialog(false);
       form.reset();
+      
+      // Show success notification
+      const toast = document.createElement('div');
+      toast.className = 'fixed top-4 right-4 bg-profit text-white px-4 py-2 rounded-lg shadow-lg z-50 text-sm font-medium';
+      toast.textContent = `${data.name} bot created successfully!`;
+      document.body.appendChild(toast);
+      
+      setTimeout(() => {
+        toast.remove();
+      }, 3000);
+      
       // Reset form
       setAmount('');
       setPrice('');
       setTotal('');
       setOrderType('market');
-    },
-    onError: (error) => {
-      console.error('Bot creation failed:', error);
     }
   });
 
@@ -215,7 +223,7 @@ export function TradingForm({ className }: TradingFormProps) {
       
       <form onSubmit={handleSubmit} className="p-4 space-y-4">
         {/* Order Type */}
-        <div className="flex bg-trading-bg rounded-lg p-1">
+        <div className="flex bg-trading-bg rounded-lg p-1 gap-1">
           {(['market', 'limit', 'stop', 'bot'] as const).map((type) => (
             <button
               key={type}
@@ -227,10 +235,12 @@ export function TradingForm({ className }: TradingFormProps) {
                 }
               }}
               className={cn(
-                "flex-1 py-2 text-xs capitalize rounded transition-colors",
+                "flex-1 py-2.5 text-xs capitalize rounded-md font-medium transition-all duration-200",
                 orderType === type 
-                  ? "bg-trading-buy text-white" 
-                  : "text-text-secondary hover:text-text-primary"
+                  ? type === 'bot'
+                    ? "bg-blue-600 text-white shadow-sm"
+                    : "bg-trading-buy text-white shadow-sm" 
+                  : "text-text-secondary hover:text-text-primary hover:bg-trading-border/50"
               )}
             >
               {type}
@@ -314,7 +324,7 @@ export function TradingForm({ className }: TradingFormProps) {
           type="submit"
           disabled={orderType === 'bot' ? false : (!amount || parseFloat(amount) <= 0) || isCreatingOrder || createBotMutation.isPending}
           className={cn(
-            "w-full py-3 rounded-lg font-medium transition-colors",
+            "w-full py-3 rounded-lg font-medium transition-colors relative",
             orderType === 'bot' 
               ? "bg-blue-600 hover:bg-blue-700 text-white" 
               : side === 'buy'
@@ -322,20 +332,29 @@ export function TradingForm({ className }: TradingFormProps) {
                 : "bg-loss hover:bg-loss/90 text-white"
           )}
         >
-          {isCreatingOrder || createBotMutation.isPending
-            ? 'Processing...' 
-            : orderType === 'bot' 
-              ? `Create ${selectedSymbol.split('/')[0]} Bot`
-              : `${side === 'buy' ? 'Buy' : 'Sell'} ${selectedSymbol.split('/')[0]}`
-          }
+          {isCreatingOrder || createBotMutation.isPending ? (
+            <div className="flex items-center justify-center space-x-2">
+              <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+              <span>Processing...</span>
+            </div>
+          ) : orderType === 'bot' ? (
+            `Create ${selectedSymbol.split('/')[0]} Bot`
+          ) : (
+            `${side === 'buy' ? 'Buy' : 'Sell'} ${selectedSymbol.split('/')[0]}`
+          )}
         </Button>
       </form>
 
       {/* Bot Creation Dialog */}
       <Dialog open={showBotDialog} onOpenChange={setShowBotDialog}>
-        <DialogContent className="bg-trading-panel border-trading-border">
+        <DialogContent className="bg-trading-panel border-trading-border max-w-md">
           <DialogHeader>
-            <DialogTitle>Create Trading Bot for {selectedSymbol}</DialogTitle>
+            <DialogTitle className="text-lg font-semibold text-text-primary">
+              Create Trading Bot for {selectedSymbol}
+            </DialogTitle>
+            <p className="text-sm text-text-secondary mt-1">
+              Configure your automated trading strategy with {amount ? `$${amount}` : '$10'} per trade
+            </p>
           </DialogHeader>
           <Form {...form}>
             <form onSubmit={form.handleSubmit(onSubmitBot)} className="space-y-4">
@@ -362,13 +381,16 @@ export function TradingForm({ className }: TradingFormProps) {
                     <Select onValueChange={field.onChange} defaultValue={field.value}>
                       <FormControl>
                         <SelectTrigger className="bg-trading-bg border-trading-border">
-                          <SelectValue />
+                          <SelectValue placeholder="Select bot strategy" />
                         </SelectTrigger>
                       </FormControl>
-                      <SelectContent>
+                      <SelectContent className="bg-trading-panel border-trading-border">
                         {Object.entries(BOT_TYPES).map(([key, type]) => (
-                          <SelectItem key={key} value={key}>
-                            {type.name}
+                          <SelectItem key={key} value={key} className="hover:bg-trading-bg">
+                            <div className="flex flex-col">
+                              <span className="font-medium">{type.name}</span>
+                              <span className="text-xs text-text-secondary">{type.description}</span>
+                            </div>
                           </SelectItem>
                         ))}
                       </SelectContent>
@@ -505,21 +527,28 @@ export function TradingForm({ className }: TradingFormProps) {
                 </>
               )}
 
-              <div className="flex justify-end space-x-2">
+              <div className="flex justify-end space-x-3 pt-4 border-t border-trading-border">
                 <Button 
                   type="button" 
                   variant="outline" 
                   onClick={() => setShowBotDialog(false)}
-                  className="border-trading-border"
+                  className="border-trading-border text-text-secondary hover:text-text-primary"
                 >
                   Cancel
                 </Button>
                 <Button 
                   type="submit" 
                   disabled={createBotMutation.isPending}
-                  className="bg-trading-buy hover:bg-trading-buy/90"
+                  className="bg-trading-buy hover:bg-trading-buy/90 min-w-[120px]"
                 >
-                  {createBotMutation.isPending ? 'Creating...' : 'Create Bot'}
+                  {createBotMutation.isPending ? (
+                    <div className="flex items-center space-x-2">
+                      <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                      <span>Creating...</span>
+                    </div>
+                  ) : (
+                    'Create Bot'
+                  )}
                 </Button>
               </div>
             </form>

@@ -37,9 +37,14 @@ export function OrderBook({ className }: OrderBookProps) {
 
   return (
     <div className={cn("flex-1", className)}>
-      <div className="h-10 border-b border-trading-border flex items-center justify-between px-4">
-        <h3 className="text-sm font-medium">Order Book</h3>
-        <div className="flex items-center space-x-2">
+      <div className="p-4 border-b border-trading-border">
+        <div className="flex items-center justify-between mb-2">
+          <h3 className="text-sm font-semibold text-text-primary">Order Book</h3>
+          <div className="text-xs text-text-secondary bg-trading-bg px-2 py-1 rounded">
+            Live
+          </div>
+        </div>
+        <div className="flex items-center space-x-2 mb-2">
           <button
             onClick={() => setView('all')}
             className={cn(
@@ -73,6 +78,9 @@ export function OrderBook({ className }: OrderBookProps) {
           >
             Sell
           </button>
+        </div>
+        <div className="text-xs text-text-secondary">
+          Real-time market depth
         </div>
       </div>
       

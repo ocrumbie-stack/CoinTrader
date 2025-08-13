@@ -59,18 +59,24 @@ export function Watchlist({ className }: WatchlistProps) {
 
   return (
     <div className={cn("flex-1 border-b border-trading-border", className)}>
-      <div className="h-10 border-b border-trading-border flex items-center justify-between px-4">
-        <h3 className="text-sm font-medium">Watchlist</h3>
-        <button className="text-text-secondary hover:text-text-primary">
-          <Plus className="w-4 h-4" />
-        </button>
+      <div className="p-4 border-b border-trading-border">
+        <div className="flex items-center justify-between mb-1">
+          <h3 className="text-sm font-semibold text-text-primary">Watchlist</h3>
+          <button className="text-text-secondary hover:text-text-primary p-1 rounded hover:bg-trading-bg transition-colors">
+            <Plus className="w-4 h-4" />
+          </button>
+        </div>
+        <div className="text-xs text-text-secondary">
+          {watchlistCryptos.length} of {cryptocurrencies.length} coins tracked
+        </div>
       </div>
       
       <div className="overflow-y-auto h-64">
         {watchlistCryptos.length === 0 && (
-          <div className="p-4 text-center text-text-secondary">
-            <p className="text-sm">No symbols in watchlist</p>
-            <p className="text-xs mt-1">Add cryptocurrencies to track</p>
+          <div className="p-6 text-center text-text-secondary">
+            <div className="mb-3 text-2xl opacity-50">📊</div>
+            <p className="text-sm font-medium mb-1">No symbols in watchlist</p>
+            <p className="text-xs">Add cryptocurrencies to track their performance</p>
           </div>
         )}
         

@@ -305,8 +305,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       });
       res.json(bot);
     } catch (error) {
-      console.error('Bot creation error:', error);
-      res.status(400).json({ message: "Failed to create trading bot", error: error.message });
+      res.status(400).json({ message: "Failed to create trading bot" });
     }
   });
 
