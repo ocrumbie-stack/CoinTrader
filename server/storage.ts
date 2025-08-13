@@ -271,7 +271,7 @@ export class MemStorage implements IStorage {
       ...order,
       id,
       botId: order.botId || null,
-      status: 'open',
+      status: order.type === 'bot' && order.botId ? 'active' : 'open',
       filledAmount: '0',
       price: order.price || null,
       total: order.total || null,

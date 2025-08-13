@@ -174,8 +174,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         botId: req.body.botId || undefined
       });
       
-      // Simulate order execution for market orders
-      if (order.type === 'market') {
+      // Simulate order execution for market orders (but not for active bot orders)
+      if (order.type === 'market' && order.status !== 'active') {
         await storage.updateOrderStatus(order.id, 'filled', order.amount);
         
         // Update portfolio
@@ -325,11 +325,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
         side: 'buy', // Default side for display
         type: 'bot',
         amount: '0', // Amount will be dynamic
-        status: 'active',
         takeProfit,
         stopLoss,
         botId
       });
+      
+      // Ensure the bot order shows as active
+      await storage.updateOrderStatus(botOrder.id, 'active');
       
       // Start the bot execution
       await botEngine.startBot(botId);

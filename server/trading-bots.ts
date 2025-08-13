@@ -302,7 +302,7 @@ export class TradingBotEngine {
 
   private async placeBuyOrder(bot: TradingBot, amount: string, price: number): Promise<void> {
     try {
-      await this.storage.createOrder({
+      const order = await this.storage.createOrder({
         userId: bot.userId,
         symbol: bot.symbol,
         side: 'buy',
@@ -312,6 +312,9 @@ export class TradingBotEngine {
         total: (parseFloat(amount) * price).toString(),
         botId: bot.id
       });
+      
+      // Immediately fill bot orders
+      await this.storage.updateOrderStatus(order.id, 'filled', amount);
 
       // Update bot stats
       bot.stats.ordersExecuted++;
@@ -330,7 +333,7 @@ export class TradingBotEngine {
 
   private async placeSellOrder(bot: TradingBot, amount: string, price: number): Promise<void> {
     try {
-      await this.storage.createOrder({
+      const order = await this.storage.createOrder({
         userId: bot.userId,
         symbol: bot.symbol,
         side: 'sell',
@@ -340,6 +343,9 @@ export class TradingBotEngine {
         total: (parseFloat(amount) * price).toString(),
         botId: bot.id
       });
+      
+      // Immediately fill bot orders
+      await this.storage.updateOrderStatus(order.id, 'filled', amount);
 
       // Update bot stats
       bot.stats.ordersExecuted++;
