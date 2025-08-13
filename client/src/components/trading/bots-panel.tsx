@@ -248,7 +248,7 @@ export function BotsPanel({ className }: BotsPanelProps) {
               Create Bot
             </Button>
           </DialogTrigger>
-          <DialogContent className="bg-trading-panel border-trading-border max-w-md">
+          <DialogContent className="bg-trading-panel border-trading-border max-w-md max-h-[90vh] overflow-y-auto">
             <DialogHeader>
               <DialogTitle>Create Trading Bot</DialogTitle>
             </DialogHeader>
