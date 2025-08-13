@@ -549,7 +549,10 @@ export function Screener({ className }: ScreenerProps) {
       </div>
 
       {/* Table Header */}
-      <div className="grid gap-4 px-4 py-3 bg-trading-panel border-b border-trading-border text-xs font-medium text-text-secondary grid-cols-13">
+      <div className={cn(
+        "grid gap-4 px-4 py-3 bg-trading-panel border-b border-trading-border text-xs font-medium text-text-secondary",
+        showFilters ? "grid-cols-13" : "grid-cols-8"
+      )}>
         <div className="col-span-2">
           <SortButton field="symbol">Symbol</SortButton>
         </div>
@@ -562,21 +565,25 @@ export function Screener({ className }: ScreenerProps) {
         <div className="text-right">
           <SortButton field="volume24h">Volume</SortButton>
         </div>
-        <div className={cn("text-right", !showFilters && "hidden")}>
-          <SortButton field="rsi">RSI</SortButton>
-        </div>
-        <div className={cn("text-right", !showFilters && "hidden")}>
-          <SortButton field="macd">MACD</SortButton>
-        </div>
-        <div className={cn("text-right", !showFilters && "hidden")}>
-          <SortButton field="ma20">EMA 20</SortButton>
-        </div>
-        <div className={cn("text-right", !showFilters && "hidden")}>
-          <SortButton field="ma50">EMA 50</SortButton>
-        </div>
-        <div className={cn("text-right", !showFilters && "hidden")}>
-          <SortButton field="ma200">EMA 200</SortButton>
-        </div>
+        {showFilters && (
+          <>
+            <div className="text-right">
+              <SortButton field="rsi">RSI</SortButton>
+            </div>
+            <div className="text-right">
+              <SortButton field="macd">MACD</SortButton>
+            </div>
+            <div className="text-right">
+              <SortButton field="ma20">EMA 20</SortButton>
+            </div>
+            <div className="text-right">
+              <SortButton field="ma50">EMA 50</SortButton>
+            </div>
+            <div className="text-right">
+              <SortButton field="ma200">EMA 200</SortButton>
+            </div>
+          </>
+        )}
         <div className="text-right">
           <SortButton field="high24h">24h High</SortButton>
         </div>
@@ -599,7 +606,10 @@ export function Screener({ className }: ScreenerProps) {
           return (
             <div
               key={crypto.symbol}
-              className="grid gap-4 px-4 py-3 border-b border-trading-border hover:bg-trading-panel/50 transition-colors grid-cols-13"
+              className={cn(
+                "grid gap-4 px-4 py-3 border-b border-trading-border hover:bg-trading-panel/50 transition-colors",
+                showFilters ? "grid-cols-13" : "grid-cols-8"
+              )}
             >
               <div className="col-span-2 flex items-center space-x-3">
                 <div className="w-8 h-8 bg-trading-border rounded-full flex items-center justify-center text-xs font-medium">
@@ -619,33 +629,37 @@ export function Screener({ className }: ScreenerProps) {
               <div className="text-right text-sm">
                 ${parseFloat(crypto.volume24h || '0').toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}
               </div>
-              <div className={cn("text-right text-sm", !showFilters && "hidden")}>
-                {crypto.rsi ? parseFloat(crypto.rsi).toFixed(1) : '-'}
-              </div>
-              <div className={cn("text-right text-sm", !showFilters && "hidden")}>
-                {crypto.macd ? parseFloat(crypto.macd).toFixed(4) : '-'}
-              </div>
-              <div className={cn("text-right text-sm", !showFilters && "hidden")}>
-                <span className={cn(
-                  ma20 && currentPrice > ma20 ? 'text-profit' : 'text-loss'
-                )}>
-                  ${ma20 ? ma20.toFixed(2) : '-'}
-                </span>
-              </div>
-              <div className={cn("text-right text-sm", !showFilters && "hidden")}>
-                <span className={cn(
-                  ma50 && currentPrice > ma50 ? 'text-profit' : 'text-loss'
-                )}>
-                  ${ma50 ? ma50.toFixed(2) : '-'}
-                </span>
-              </div>
-              <div className={cn("text-right text-sm", !showFilters && "hidden")}>
-                <span className={cn(
-                  ma200 && currentPrice > ma200 ? 'text-profit' : 'text-loss'
-                )}>
-                  ${ma200 ? ma200.toFixed(2) : '-'}
-                </span>
-              </div>
+              {showFilters && (
+                <>
+                  <div className="text-right text-sm">
+                    {crypto.rsi ? parseFloat(crypto.rsi).toFixed(1) : '-'}
+                  </div>
+                  <div className="text-right text-sm">
+                    {crypto.macd ? parseFloat(crypto.macd).toFixed(4) : '-'}
+                  </div>
+                  <div className="text-right text-sm">
+                    <span className={cn(
+                      ma20 && currentPrice > ma20 ? 'text-profit' : 'text-loss'
+                    )}>
+                      ${ma20 ? ma20.toFixed(2) : '-'}
+                    </span>
+                  </div>
+                  <div className="text-right text-sm">
+                    <span className={cn(
+                      ma50 && currentPrice > ma50 ? 'text-profit' : 'text-loss'
+                    )}>
+                      ${ma50 ? ma50.toFixed(2) : '-'}
+                    </span>
+                  </div>
+                  <div className="text-right text-sm">
+                    <span className={cn(
+                      ma200 && currentPrice > ma200 ? 'text-profit' : 'text-loss'
+                    )}>
+                      ${ma200 ? ma200.toFixed(2) : '-'}
+                    </span>
+                  </div>
+                </>
+              )}
               <div className="text-right text-sm">
                 ${parseFloat(crypto.high24h || '0').toFixed(2)}
               </div>
