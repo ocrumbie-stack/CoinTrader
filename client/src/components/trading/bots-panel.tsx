@@ -36,8 +36,6 @@ interface TradingBot {
 const createBotSchema = z.object({
   name: z.string().min(1, 'Name is required'),
   type: z.enum(['grid', 'dca', 'momentum', 'rsi', 'macd', 'ema']),
-  symbol: z.string().min(1, 'Trading pair is required'),
-  baseAmount: z.string().min(1, 'Amount is required'),
   rsiLower: z.number().min(1).max(100).optional(),
   rsiUpper: z.number().min(1).max(100).optional(),
   dcaInterval: z.number().min(1).optional(),
@@ -77,8 +75,6 @@ export function BotsPanel({ className }: BotsPanelProps) {
     defaultValues: {
       name: '',
       type: 'ema',
-      symbol: selectedSymbol,
-      baseAmount: '100',
       rsiLower: 30,
       rsiUpper: 70,
       dcaInterval: 60,
@@ -99,13 +95,13 @@ export function BotsPanel({ className }: BotsPanelProps) {
           userId,
           name: data.name,
           type: data.type,
-          symbol: data.symbol,
+          symbol: 'DYNAMIC', // Placeholder - bot will use current trading pair
           isActive: false,
           config: {
-            baseAmount: data.baseAmount,
+            baseAmount: 'DYNAMIC', // Placeholder - bot will use current trade amount
             rsiLower: data.rsiLower,
             rsiUpper: data.rsiUpper,
-            dcaAmount: data.baseAmount,
+            dcaAmount: 'DYNAMIC',
             dcaInterval: data.dcaInterval,
             fastEma: data.fastEma,
             slowEma: data.slowEma,
@@ -197,24 +193,7 @@ export function BotsPanel({ className }: BotsPanelProps) {
           <Bot className="w-5 h-5 text-trading-buy" />
           <h2 className="text-lg font-semibold">Trading Bots</h2>
         </div>
-        <Dialog open={createDialogOpen} onOpenChange={(open) => {
-          setCreateDialogOpen(open);
-          if (open) {
-            // Reset form with current selected symbol when opening
-            form.reset({
-              name: '',
-              type: 'ema',
-              symbol: selectedSymbol,
-              baseAmount: '100',
-              rsiLower: 30,
-              rsiUpper: 70,
-              dcaInterval: 60,
-              fastEma: 12,
-              slowEma: 26,
-              longEma: 50
-            });
-          }
-        }}>
+        <Dialog open={createDialogOpen} onOpenChange={setCreateDialogOpen}>
           <DialogTrigger asChild>
             <Button size="sm" className="bg-trading-buy hover:bg-trading-buy/90">
               <Plus className="w-4 h-4 mr-2" />
@@ -225,7 +204,7 @@ export function BotsPanel({ className }: BotsPanelProps) {
             <DialogHeader>
               <DialogTitle className="text-lg font-semibold text-text-primary">Create Trading Bot</DialogTitle>
               <p className="text-sm text-text-secondary mt-1">
-                Configure your automated trading strategy
+                Bot will trade using the current pair and amount from the main trading interface
               </p>
             </DialogHeader>
             <Form {...form}>
@@ -244,51 +223,18 @@ export function BotsPanel({ className }: BotsPanelProps) {
                   )}
                 />
 
-                <FormField
-                  control={form.control}
-                  name="symbol"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel className="text-text-secondary">Trading Pair</FormLabel>
-                      <Select onValueChange={field.onChange} value={field.value || selectedSymbol}>
-                        <FormControl>
-                          <SelectTrigger className="bg-trading-bg border-trading-border">
-                            <SelectValue />
-                          </SelectTrigger>
-                        </FormControl>
-                        <SelectContent className="bg-trading-panel border-trading-border">
-                          {cryptocurrencies.map((crypto) => (
-                            <SelectItem key={crypto.symbol} value={crypto.symbol} className="hover:bg-trading-bg">
-                              {crypto.symbol}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-
-                <FormField
-                  control={form.control}
-                  name="baseAmount"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel className="text-text-secondary">Amount per Trade (USD)</FormLabel>
-                      <FormControl>
-                        <Input 
-                          {...field} 
-                          type="number"
-                          step="0.01"
-                          min="1"
-                          className="bg-trading-bg border-trading-border text-text-primary"
-                          placeholder="100"
-                        />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
+                {/* Show current context */}
+                <div className="bg-trading-bg rounded-lg p-3 mb-4">
+                  <div className="text-xs text-text-secondary mb-2">Bot will use current trading settings:</div>
+                  <div className="flex justify-between items-center text-sm">
+                    <span className="text-text-secondary">Trading Pair:</span>
+                    <span className="font-medium text-trading-buy">{selectedSymbol}</span>
+                  </div>
+                  <div className="flex justify-between items-center text-sm mt-1">
+                    <span className="text-text-secondary">Uses amount from:</span>
+                    <span className="text-text-primary">Main trading form</span>
+                  </div>
+                </div>
 
                 <FormField
                   control={form.control}
@@ -478,18 +424,7 @@ export function BotsPanel({ className }: BotsPanelProps) {
             <h3 className="text-lg font-medium mb-2">No Trading Bots</h3>
             <p className="text-sm text-center mb-4">Create your first automated trading bot to get started</p>
             <Button onClick={() => {
-              form.reset({
-                name: '',
-                type: 'ema',
-                symbol: selectedSymbol,
-                baseAmount: '100',
-                rsiLower: 30,
-                rsiUpper: 70,
-                dcaInterval: 60,
-                fastEma: 12,
-                slowEma: 26,
-                longEma: 50
-              });
+              form.reset();
               setCreateDialogOpen(true);
             }} className="bg-trading-buy hover:bg-trading-buy/90">
               <Plus className="w-4 h-4 mr-2" />
@@ -510,7 +445,7 @@ export function BotsPanel({ className }: BotsPanelProps) {
                           {BOT_TYPES[bot.type]?.name}
                         </Badge>
                         <Badge variant="outline" className="text-xs">
-                          {bot.symbol}
+                          {bot.symbol === 'DYNAMIC' ? 'Uses Current Pair' : bot.symbol}
                         </Badge>
                         <Badge 
                           className={cn(
