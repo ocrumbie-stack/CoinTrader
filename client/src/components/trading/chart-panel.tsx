@@ -38,17 +38,10 @@ export function ChartPanel({ className }: ChartPanelProps) {
     const low = parseFloat(candle.low);
     const isGreen = close >= open;
     
-    // Calculate candlestick components for stacked bar approach
-    const bodyTop = Math.max(open, close);
-    const bodyBottom = Math.min(open, close);
-    const bodyHeight = bodyTop - bodyBottom;
-    
-    // Create stacked segments for complete candlestick
-    const lowerWick = bodyBottom - low;        // Bottom wick
-    const upperWick = high - bodyTop;          // Top wick
-    const lowerWickBase = low;                 // Base for lower wick
-    const bodyBase = bodyBottom;               // Base for body
-    const upperWickBase = bodyTop;             // Base for upper wick
+    // Calculate candlestick body height (difference between open and close)
+    const bodyHeight = Math.abs(close - open);
+    // Ensure minimum height for doji candles
+    const adjustedBodyHeight = Math.max(bodyHeight, 0.5);
     
     // Simple moving average calculation for last 20 periods
     const sma20 = index >= 19 ? 
@@ -73,12 +66,7 @@ export function ChartPanel({ className }: ChartPanelProps) {
       volume: parseFloat(candle.volume),
       isGreen,
       // Candlestick rendering data
-      lowerWick,
-      bodyHeight: Math.max(bodyHeight, 0.1), // Minimum height for doji
-      upperWick,
-      lowerWickBase,
-      bodyBase,
-      upperWickBase,
+      bodyHeight: adjustedBodyHeight,
       // Technical indicators
       sma20: sma20,
     };
@@ -286,37 +274,52 @@ export function ChartPanel({ className }: ChartPanelProps) {
                 }}
               />
               
-              {/* Lower wicks - thin lines from low to body bottom */}
-              <Bar 
-                dataKey="lowerWick"
-                stackId="candle"
+              {/* High price line - showing resistance levels */}
+              <Line 
+                type="linear" 
+                dataKey="high" 
+                stroke="#10b981" 
+                strokeWidth={1}
+                strokeOpacity={0.7}
+                dot={false}
                 isAnimationActive={false}
-                maxBarSize={1}
-                fill="#666666"
+                name="High"
               />
               
-              {/* Candlestick bodies - main colored bars */}
-              <Bar 
-                dataKey="bodyHeight"
-                stackId="candle"
+              {/* Low price line - showing support levels */}
+              <Line 
+                type="linear" 
+                dataKey="low" 
+                stroke="#ef4444" 
+                strokeWidth={1}
+                strokeOpacity={0.7}
+                dot={false}
                 isAnimationActive={false}
-                maxBarSize={8}
-              >
-                {chartData.map((entry, index) => (
-                  <Cell 
-                    key={`body-${index}`} 
-                    fill={entry.isGreen ? '#22c55e' : '#ef4444'}
-                  />
-                ))}
-              </Bar>
+                name="Low"
+              />
               
-              {/* Upper wicks - thin lines from body top to high */}
-              <Bar 
-                dataKey="upperWick"
-                stackId="candle"
+              {/* Close price - main trend line */}
+              <Line 
+                type="linear" 
+                dataKey="close" 
+                stroke="#22c55e" 
+                strokeWidth={2}
+                dot={false}
                 isAnimationActive={false}
-                maxBarSize={1}
-                fill="#666666"
+                name="Close"
+              />
+              
+              {/* Open price - reference line */}
+              <Line 
+                type="linear" 
+                dataKey="open" 
+                stroke="#64748b" 
+                strokeWidth={1}
+                strokeOpacity={0.8}
+                strokeDasharray="3 3"
+                dot={false}
+                isAnimationActive={false}
+                name="Open"
               />
               
               {/* SMA20 indicator line */}
