@@ -84,8 +84,8 @@ export function Watchlist({ className }: WatchlistProps) {
   );
 
   return (
-    <div className={cn("flex-1 border-b border-trading-border", className)}>
-      <div className="p-4 border-b border-trading-border">
+    <div className={cn("flex-1 border-b border-trading-border flex flex-col overflow-hidden", className)}>
+      <div className="p-4 border-b border-trading-border flex-shrink-0">
         <div className="flex items-center justify-between mb-1">
           <h3 className="text-sm font-semibold text-text-primary">Watchlist</h3>
           <Dialog open={addDialogOpen} onOpenChange={setAddDialogOpen}>
@@ -146,7 +146,7 @@ export function Watchlist({ className }: WatchlistProps) {
         </div>
       </div>
       
-      <div className="overflow-y-auto h-64">
+      <div className="flex-1 overflow-y-auto">
         {watchlistCryptos.length === 0 && (
           <div className="p-6 text-center text-text-secondary">
             <div className="mb-3 text-2xl opacity-50">📊</div>
