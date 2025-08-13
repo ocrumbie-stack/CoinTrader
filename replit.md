@@ -55,7 +55,7 @@ Preferred communication style: Simple, everyday language.
   - RSI Bot: Trade based on RSI overbought/oversold levels
   - MACD Bot: Trade on MACD crossover signals
   - Momentum Bot: Follow price momentum using MACD
-  - EMA Bot: EMA crossover strategy - buys when Fast EMA crosses above Slow EMA with both above Long EMA
+  - EMA Bot: EMA crossover entry strategy with TP/SL exits - buys when Fast EMA crosses above Slow EMA with both above Long EMA, exits only via TP/SL, runs continuously until cancelled
   - Real-time bot execution engine with automatic order placement
   - Bot performance tracking and statistics
 

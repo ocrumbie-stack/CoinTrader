@@ -401,16 +401,15 @@ export class TradingBotEngine {
     const prevSlowEma = bot.stats.lastSlowEma || slowEmaValue;
     const prevLongEma = bot.stats.lastLongEma || longEmaValue;
     
-    // EMA Crossover strategy:
+    // EMA Crossover Entry Strategy:
     // Buy: Fast crosses above Slow AND both Fast and Slow are above Long (uptrend confirmation)
     const fastCrossedAboveSlow = prevFastEma <= prevSlowEma && fastEmaValue > slowEmaValue;
     const bothAboveLong = fastEmaValue > longEmaValue && slowEmaValue > longEmaValue;
     const shouldBuy = fastCrossedAboveSlow && bothAboveLong;
     
-    // Sell: Fast crosses below Slow OR either Fast or Slow drops below Long
-    const fastCrossedBelowSlow = prevFastEma >= prevSlowEma && fastEmaValue < slowEmaValue;
-    const eitherBelowLong = fastEmaValue < longEmaValue || slowEmaValue < longEmaValue;
-    const shouldSell = fastCrossedBelowSlow || eitherBelowLong;
+    // No EMA-based sell signals - exits are handled by bot-level TP/SL only
+    // This allows the bot to run continuously in cycles until TP/SL triggers or manual cancellation
+    const shouldSell = false;
     
     // Update bot stats with current EMA values for next iteration
     bot.stats.lastFastEma = fastEmaValue;

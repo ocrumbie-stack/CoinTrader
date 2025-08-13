@@ -66,7 +66,7 @@ const BOT_TYPES = {
   momentum: { name: 'Momentum Bot', icon: '🚀', description: 'Follow price momentum using MACD' },
   rsi: { name: 'RSI Bot', icon: '📊', description: 'Trade based on RSI overbought/oversold' },
   macd: { name: 'MACD Bot', icon: '📉', description: 'Trade on MACD crossover signals' },
-  ema: { name: 'EMA Bot', icon: '📊', description: 'EMA crossover: Buy when Fast crosses above Slow with both above Long' }
+  ema: { name: 'EMA Bot', icon: '📊', description: 'EMA entry signals with TP/SL exits - continuous cycle until cancelled' }
 };
 
 export function BotsPanel({ className }: BotsPanelProps) {
@@ -284,7 +284,7 @@ export function BotsPanel({ className }: BotsPanelProps) {
                           </SelectTrigger>
                         </FormControl>
                         <SelectContent className="bg-trading-panel border-trading-border">
-                          <SelectItem value="ema">EMA Bot - Buy when Fast EMA crosses above Slow EMA with both above Long EMA</SelectItem>
+                          <SelectItem value="ema">EMA Bot - EMA crossover entry signals with TP/SL exits, runs continuously</SelectItem>
                           <SelectItem value="grid">Grid Bot - Buy low, sell high within price range</SelectItem>
                           <SelectItem value="dca">DCA Bot - Dollar-cost averaging at regular intervals</SelectItem>
                           <SelectItem value="rsi">RSI Bot - Trade based on RSI overbought/oversold</SelectItem>
