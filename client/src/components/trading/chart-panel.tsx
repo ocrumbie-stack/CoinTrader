@@ -40,7 +40,15 @@ export function ChartPanel({ className }: ChartPanelProps) {
 
   // Initialize TradingView chart
   useEffect(() => {
-    if (!chartContainerRef.current) return;
+    if (!chartContainerRef.current) {
+      console.log('Chart container not ready');
+      return;
+    }
+
+    const containerWidth = chartContainerRef.current.clientWidth || 800;
+    const containerHeight = chartContainerRef.current.clientHeight || 400;
+    
+    console.log('Creating TradingView chart:', { containerWidth, containerHeight });
 
     const chart = createChart(chartContainerRef.current, {
       layout: {
@@ -60,8 +68,8 @@ export function ChartPanel({ className }: ChartPanelProps) {
       timeScale: {
         borderColor: '#374151',
       },
-      width: chartContainerRef.current.clientWidth,
-      height: chartContainerRef.current.clientHeight,
+      width: containerWidth,
+      height: containerHeight,
     });
 
     const candlestickSeries = chart.addAreaSeries({
@@ -95,6 +103,7 @@ export function ChartPanel({ className }: ChartPanelProps) {
   // Update chart data
   useEffect(() => {
     if (candlestickSeriesRef.current && chartData.length > 0) {
+      console.log('Setting TradingView chart data:', chartData.length, 'points');
       candlestickSeriesRef.current.setData(chartData);
       chartRef.current?.timeScale().fitContent();
     }
@@ -245,7 +254,8 @@ export function ChartPanel({ className }: ChartPanelProps) {
         ) : chartData.length > 0 ? (
           <div 
             ref={chartContainerRef}
-            className="w-full h-full"
+            className="w-full h-full min-h-[400px]"
+            style={{ width: '100%', height: '100%' }}
           />
         ) : (
           <div className="absolute inset-0 flex items-center justify-center">
