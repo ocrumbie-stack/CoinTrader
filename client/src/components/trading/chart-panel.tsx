@@ -16,6 +16,9 @@ export function ChartPanel({ className }: ChartPanelProps) {
   const { selectedSymbol, getCurrentCrypto } = useTrading();
   const { priceUpdates } = useWebSocket();
   
+  // Debug logging
+  console.log('ChartPanel - Selected Symbol:', selectedSymbol);
+  
   const currentCrypto = getCurrentCrypto();
   const priceUpdate = priceUpdates.find(p => p.symbol === selectedSymbol);
   

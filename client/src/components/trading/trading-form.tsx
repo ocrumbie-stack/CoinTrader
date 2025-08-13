@@ -53,9 +53,14 @@ export function TradingForm({ className }: TradingFormProps) {
   const { selectedSymbol, getCurrentCrypto, createOrder, isCreatingOrder } = useTrading();
   const { priceUpdates } = useWebSocket();
   
+  // Debug logging
+  console.log('TradingForm - Selected Symbol:', selectedSymbol);
+  
   const currentCrypto = getCurrentCrypto();
   const priceUpdate = priceUpdates.find(p => p.symbol === selectedSymbol);
   const currentPrice = priceUpdate?.price || currentCrypto?.currentPrice || '0';
+  
+  console.log('TradingForm - Current Crypto:', currentCrypto?.name, currentPrice);
 
   // Calculate total when amount changes (for market orders)
   const handleAmountChange = (value: string) => {
