@@ -196,6 +196,25 @@ export function TradingForm({ className }: TradingFormProps) {
 
   return (
     <div className={cn("border-b border-trading-border", className)}>
+      {/* Trading Pair Header */}
+      <div className="p-3 border-b border-trading-border bg-trading-panel">
+        <div className="flex items-center justify-between">
+          <div>
+            <div className="font-semibold text-text-primary">{selectedSymbol}</div>
+            <div className="text-xs text-text-secondary">{currentCrypto?.name || 'Cryptocurrency'}</div>
+          </div>
+          <div className="text-right">
+            <div className="font-mono text-sm text-text-primary">${parseFloat(currentPrice).toLocaleString()}</div>
+            <div className={cn(
+              "text-xs",
+              parseFloat(currentCrypto?.priceChange24h || '0') >= 0 ? "text-profit" : "text-loss"
+            )}>
+              {parseFloat(currentCrypto?.priceChange24h || '0') >= 0 ? '+' : ''}{parseFloat(currentCrypto?.priceChange24h || '0').toFixed(2)}%
+            </div>
+          </div>
+        </div>
+      </div>
+      
       <div className="flex border-b border-trading-border">
         <button
           onClick={() => setSide('buy')}

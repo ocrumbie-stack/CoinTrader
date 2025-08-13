@@ -163,13 +163,17 @@ export function Watchlist({ className }: WatchlistProps) {
           return (
             <div
               key={crypto.id}
-              onClick={() => setSelectedSymbol(crypto.symbol)}
+              onClick={() => {
+                console.log('Selecting crypto:', crypto.symbol);
+                setSelectedSymbol(crypto.symbol);
+              }}
               className={cn(
                 "px-4 py-2 hover:bg-trading-bg/50 cursor-pointer border-l-2 transition-all",
                 isSelected 
-                  ? "border-trading-buy bg-trading-bg/50" 
+                  ? "border-trading-buy bg-trading-bg/50 text-trading-buy" 
                   : "border-transparent hover:border-trading-buy"
               )}
+              data-testid={`watchlist-item-${crypto.symbol}`}
             >
               <div className="flex items-center justify-between">
                 <div className="flex items-center space-x-2">
