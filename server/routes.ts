@@ -71,29 +71,55 @@ export async function registerRoutes(app: Express): Promise<Server> {
   }
 
   function sendOrderBookData(ws?: WebSocket) {
-    // Generate mock order book data
-    const orderBook: OrderBookData = {
-      symbol: 'BTC/USDT',
-      bids: [
-        { price: '43248.75', amount: '0.0334', total: '1444.71' },
-        { price: '43247.50', amount: '0.0789', total: '3412.43' },
-        { price: '43245.00', amount: '0.1523', total: '6586.21' }
-      ],
-      asks: [
-        { price: '43255.00', amount: '0.0245', total: '1059.75' },
-        { price: '43252.50', amount: '0.0892', total: '3858.12' },
-        { price: '43251.25', amount: '0.1567', total: '6777.47' }
-      ],
-      timestamp: Date.now()
-    };
+    // Generate dynamic order book data based on current crypto prices
+    storage.getAllCryptocurrencies().then(cryptos => {
+      const btc = cryptos.find(c => c.symbol === 'BTC/USDT');
+      if (!btc) return;
 
-    const message = { type: 'orderBook', data: orderBook };
-    
-    if (ws && ws.readyState === WebSocket.OPEN) {
-      ws.send(JSON.stringify(message));
-    } else {
-      broadcast(message);
-    }
+      const currentPrice = parseFloat(btc.currentPrice);
+      const spread = currentPrice * 0.0001; // 0.01% spread
+      
+      // Generate dynamic bids (buy orders) below current price
+      const bids = [];
+      for (let i = 0; i < 10; i++) {
+        const price = currentPrice - spread * (i + 1) - (Math.random() * 0.5);
+        const amount = 0.01 + Math.random() * 0.5;
+        const total = price * amount;
+        bids.push({
+          price: price.toFixed(2),
+          amount: amount.toFixed(4),
+          total: total.toFixed(2)
+        });
+      }
+
+      // Generate dynamic asks (sell orders) above current price
+      const asks = [];
+      for (let i = 0; i < 10; i++) {
+        const price = currentPrice + spread * (i + 1) + (Math.random() * 0.5);
+        const amount = 0.01 + Math.random() * 0.5;
+        const total = price * amount;
+        asks.push({
+          price: price.toFixed(2),
+          amount: amount.toFixed(4),
+          total: total.toFixed(2)
+        });
+      }
+
+      const orderBook: OrderBookData = {
+        symbol: 'BTC/USDT',
+        bids,
+        asks,
+        timestamp: Date.now()
+      };
+
+      const message = { type: 'orderBook', data: orderBook };
+      
+      if (ws && ws.readyState === WebSocket.OPEN) {
+        ws.send(JSON.stringify(message));
+      } else {
+        broadcast(message);
+      }
+    });
   }
 
   // Simulate real-time price updates with small volatility
