@@ -219,7 +219,7 @@ export function TradingForm({ className }: TradingFormProps) {
 
 
   return (
-    <div className={cn("border-b border-trading-border", className)}>
+    <div className={cn("border-b border-trading-border flex-shrink-0", className)}>
       {/* Trading Pair Header */}
       <div className="p-3 border-b border-trading-border bg-trading-panel">
         <div className="flex items-center justify-between">
@@ -264,7 +264,7 @@ export function TradingForm({ className }: TradingFormProps) {
         </button>
       </div>
       
-      <form onSubmit={handleSubmit} className="p-4 space-y-4">
+      <form onSubmit={handleSubmit} className="p-4 space-y-4 max-h-none">
         {/* Order Type */}
         <div className="flex bg-trading-bg rounded-lg p-1 gap-1">
           {(['market', 'limit', 'bot'] as const).map((type) => (

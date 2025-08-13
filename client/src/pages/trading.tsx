@@ -32,10 +32,12 @@ export default function Trading() {
             <ChartPanel />
 
             {/* Right Panel - Trading & Portfolio */}
-            <div className="w-80 bg-trading-panel border-l border-trading-border flex flex-col">
-              <TradingForm />
-              <Portfolio />
-              <RecentOrders />
+            <div className="w-80 bg-trading-panel border-l border-trading-border flex flex-col overflow-hidden">
+              <div className="flex-1 overflow-y-auto">
+                <TradingForm />
+                <Portfolio />
+                <RecentOrders />
+              </div>
             </div>
           </div>
         </div>
