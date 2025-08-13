@@ -42,6 +42,16 @@ const createBotSchema = z.object({
   fastEma: z.number().min(1).max(200).optional(),
   slowEma: z.number().min(1).max(200).optional(),
   longEma: z.number().min(1).max(200).optional(),
+  
+  // Bot-level TP/SL for overall cycle management
+  takeProfitEnabled: z.boolean().optional(),
+  takeProfitType: z.enum(['percentage', 'price']).optional(),
+  takeProfitPrice: z.string().optional(),
+  
+  stopLossEnabled: z.boolean().optional(),
+  stopLossType: z.enum(['percentage', 'price', 'trailing']).optional(),
+  stopLossPrice: z.string().optional(),
+  trailingPercent: z.string().optional(),
 });
 
 type CreateBotForm = z.infer<typeof createBotSchema>;
@@ -73,6 +83,13 @@ export function BotsPanel({ className }: BotsPanelProps) {
   const form = useForm<CreateBotForm>({
     resolver: zodResolver(createBotSchema),
     defaultValues: {
+      takeProfitEnabled: false,
+      takeProfitType: 'percentage',
+      takeProfitPrice: '',
+      stopLossEnabled: false,
+      stopLossType: 'percentage',
+      stopLossPrice: '',
+      trailingPercent: '',
       name: '',
       type: 'ema',
       rsiLower: 30,
@@ -105,7 +122,18 @@ export function BotsPanel({ className }: BotsPanelProps) {
             dcaInterval: data.dcaInterval,
             fastEma: data.fastEma,
             slowEma: data.slowEma,
-            longEma: data.longEma
+            longEma: data.longEma,
+            
+            // Bot-level TP/SL for overall cycle management
+            takeProfit: data.takeProfitEnabled ? {
+              type: data.takeProfitType || 'percentage',
+              price: data.takeProfitPrice || ''
+            } : undefined,
+            stopLoss: data.stopLossEnabled ? {
+              type: data.stopLossType || 'percentage',
+              price: data.stopLossPrice || '',
+              trailingPercent: data.stopLossType === 'trailing' ? data.trailingPercent : undefined
+            } : undefined
           },
           stats: {
             ordersExecuted: 0,
@@ -389,6 +417,155 @@ export function BotsPanel({ className }: BotsPanelProps) {
                     )}
                   />
                 )}
+
+                {/* Bot-level Take Profit/Stop Loss for overall cycle management */}
+                <div className="border-t border-trading-border pt-4 mt-4">
+                  <h4 className="text-sm font-medium text-text-primary mb-3">Bot Cycle Risk Management</h4>
+                  <p className="text-xs text-text-secondary mb-4">These settings control the overall bot execution cycle</p>
+                  
+                  {/* Take Profit Section */}
+                  <FormField
+                    control={form.control}
+                    name="takeProfitEnabled"
+                    render={({ field }) => (
+                      <FormItem className="flex flex-row items-center justify-between rounded-lg border border-trading-border p-3 shadow-sm">
+                        <div className="space-y-0.5">
+                          <FormLabel className="text-base">Take Profit</FormLabel>
+                          <div className="text-xs text-text-secondary">Stop bot when profit target is reached</div>
+                        </div>
+                        <FormControl>
+                          <input
+                            type="checkbox"
+                            checked={field.value}
+                            onChange={field.onChange}
+                            className="w-4 h-4 text-profit bg-trading-bg border-trading-border rounded"
+                          />
+                        </FormControl>
+                      </FormItem>
+                    )}
+                  />
+
+                  {form.watch('takeProfitEnabled') && (
+                    <div className="mt-3 space-y-3">
+                      <div className="grid grid-cols-2 gap-3">
+                        <FormField
+                          control={form.control}
+                          name="takeProfitType"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>TP Type</FormLabel>
+                              <Select onValueChange={field.onChange} defaultValue={field.value}>
+                                <FormControl>
+                                  <SelectTrigger className="bg-trading-bg border-trading-border">
+                                    <SelectValue placeholder="Select type" />
+                                  </SelectTrigger>
+                                </FormControl>
+                                <SelectContent className="bg-trading-panel border-trading-border">
+                                  <SelectItem value="percentage">Percentage</SelectItem>
+                                  <SelectItem value="price">Price</SelectItem>
+                                </SelectContent>
+                              </Select>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                        <FormField
+                          control={form.control}
+                          name="takeProfitPrice"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>
+                                {form.watch('takeProfitType') === 'percentage' ? 'Percentage %' : 'Price'}
+                              </FormLabel>
+                              <FormControl>
+                                <Input 
+                                  placeholder={form.watch('takeProfitType') === 'percentage' ? '5' : '50000'}
+                                  className="bg-trading-bg border-trading-border"
+                                  {...field} 
+                                />
+                              </FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Stop Loss Section */}
+                  <FormField
+                    control={form.control}
+                    name="stopLossEnabled"
+                    render={({ field }) => (
+                      <FormItem className="flex flex-row items-center justify-between rounded-lg border border-trading-border p-3 shadow-sm mt-3">
+                        <div className="space-y-0.5">
+                          <FormLabel className="text-base">Stop Loss</FormLabel>
+                          <div className="text-xs text-text-secondary">Stop bot when loss limit is reached</div>
+                        </div>
+                        <FormControl>
+                          <input
+                            type="checkbox"
+                            checked={field.value}
+                            onChange={field.onChange}
+                            className="w-4 h-4 text-loss bg-trading-bg border-trading-border rounded"
+                          />
+                        </FormControl>
+                      </FormItem>
+                    )}
+                  />
+
+                  {form.watch('stopLossEnabled') && (
+                    <div className="mt-3 space-y-3">
+                      <div className="grid grid-cols-2 gap-3">
+                        <FormField
+                          control={form.control}
+                          name="stopLossType"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>SL Type</FormLabel>
+                              <Select onValueChange={field.onChange} defaultValue={field.value}>
+                                <FormControl>
+                                  <SelectTrigger className="bg-trading-bg border-trading-border">
+                                    <SelectValue placeholder="Select type" />
+                                  </SelectTrigger>
+                                </FormControl>
+                                <SelectContent className="bg-trading-panel border-trading-border">
+                                  <SelectItem value="percentage">Percentage</SelectItem>
+                                  <SelectItem value="price">Price</SelectItem>
+                                  <SelectItem value="trailing">Trailing</SelectItem>
+                                </SelectContent>
+                              </Select>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                        <FormField
+                          control={form.control}
+                          name="stopLossPrice"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>
+                                {form.watch('stopLossType') === 'percentage' ? 'Percentage %' : 
+                                 form.watch('stopLossType') === 'trailing' ? 'Trail %' : 'Price'}
+                              </FormLabel>
+                              <FormControl>
+                                <Input 
+                                  placeholder={
+                                    form.watch('stopLossType') === 'percentage' ? '2' :
+                                    form.watch('stopLossType') === 'trailing' ? '1' : '45000'
+                                  }
+                                  className="bg-trading-bg border-trading-border"
+                                  {...field} 
+                                />
+                              </FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                      </div>
+                    </div>
+                  )}
+                </div>
 
                 <div className="flex justify-end space-x-2 pt-4">
                   <Button

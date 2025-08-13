@@ -35,8 +35,17 @@ export interface BotConfig {
   
   // Common
   maxAmount?: string;
-  stopLoss?: string;
-  takeProfit?: string;
+  
+  // Bot-level Take Profit/Stop Loss for overall cycle management
+  takeProfit?: {
+    type: 'percentage' | 'price';
+    price: string;
+  };
+  stopLoss?: {
+    type: 'percentage' | 'price' | 'trailing';
+    price: string;
+    trailingPercent?: string;
+  };
 }
 
 export interface BotStats {
@@ -49,6 +58,11 @@ export interface BotStats {
   lastFastEma?: number;
   lastSlowEma?: number;
   lastLongEma?: number;
+  // Bot cycle performance tracking
+  startingValue?: string;
+  currentValue?: string;
+  profitLossPercent?: number;
+  highWaterMark?: string; // For trailing stop loss
 }
 
 export class TradingBotEngine {
@@ -169,6 +183,14 @@ export class TradingBotEngine {
       if (!crypto) return;
 
       const currentPrice = parseFloat(crypto.currentPrice);
+      
+      // Check bot-level TP/SL before executing strategy
+      if (await this.shouldStopBotDueToTPSL(bot, currentPrice)) {
+        await this.stopBot(botId);
+        console.log(`Bot ${bot.name} stopped due to TP/SL trigger`);
+        return;
+      }
+
       const rsi = parseFloat(crypto.rsi || '50');
       const macd = parseFloat(crypto.macd || '0');
       const macdSignal = parseFloat(crypto.macdSignal || '0');
@@ -421,5 +443,102 @@ export class TradingBotEngine {
       case 'ema': return 18000; // 18 seconds
       default: return 30000;
     }
+  }
+
+  // Bot-level Take Profit/Stop Loss monitoring for overall cycle management
+  private async shouldStopBotDueToTPSL(bot: TradingBot, currentPrice: number): Promise<boolean> {
+    const { takeProfit, stopLoss } = bot.config;
+    
+    if (!takeProfit && !stopLoss) return false;
+
+    // Initialize starting value if not set
+    if (!bot.stats.startingValue) {
+      bot.stats.startingValue = (currentPrice * 100).toString(); // Assume 100 units initial
+      bot.stats.currentValue = bot.stats.startingValue;
+      bot.stats.highWaterMark = bot.stats.startingValue;
+      bot.stats.profitLossPercent = 0;
+    }
+
+    // Calculate current bot portfolio value based on orders
+    const botOrders = await this.storage.getOrdersByUser(bot.userId);
+    const botSpecificOrders = botOrders.filter(order => order.botId === bot.id && order.status === 'filled');
+    
+    let totalBought = 0;
+    let totalSold = 0;
+    let totalBoughtValue = 0;
+    let totalSoldValue = 0;
+
+    botSpecificOrders.forEach(order => {
+      const amount = parseFloat(order.amount);
+      const price = parseFloat(order.price);
+      
+      if (order.side === 'buy') {
+        totalBought += amount;
+        totalBoughtValue += amount * price;
+      } else {
+        totalSold += amount;
+        totalSoldValue += amount * price;
+      }
+    });
+
+    // Calculate current position value
+    const netPosition = totalBought - totalSold;
+    const currentPositionValue = netPosition * currentPrice;
+    const cashValue = totalSoldValue - totalBoughtValue; // Net cash from trading
+    const totalCurrentValue = currentPositionValue + cashValue;
+
+    // Update bot stats
+    const startingValue = parseFloat(bot.stats.startingValue || '0');
+    bot.stats.currentValue = totalCurrentValue.toString();
+    bot.stats.profitLossPercent = startingValue > 0 ? ((totalCurrentValue - startingValue) / startingValue) * 100 : 0;
+    
+    // Update high water mark for trailing stop
+    const currentValueFloat = totalCurrentValue;
+    const highWaterMark = parseFloat(bot.stats.highWaterMark || '0');
+    if (currentValueFloat > highWaterMark) {
+      bot.stats.highWaterMark = currentValueFloat.toString();
+    }
+
+    // Check Take Profit
+    if (takeProfit) {
+      let tpTriggered = false;
+      
+      if (takeProfit.type === 'percentage') {
+        const targetPercent = parseFloat(takeProfit.price);
+        tpTriggered = bot.stats.profitLossPercent >= targetPercent;
+      } else if (takeProfit.type === 'price') {
+        const targetValue = parseFloat(takeProfit.price);
+        tpTriggered = totalCurrentValue >= targetValue;
+      }
+      
+      if (tpTriggered) {
+        console.log(`Bot ${bot.name} Take Profit triggered at ${bot.stats.profitLossPercent.toFixed(2)}% profit`);
+        return true;
+      }
+    }
+
+    // Check Stop Loss
+    if (stopLoss) {
+      let slTriggered = false;
+      
+      if (stopLoss.type === 'percentage') {
+        const stopPercent = -Math.abs(parseFloat(stopLoss.price)); // Make negative
+        slTriggered = bot.stats.profitLossPercent <= stopPercent;
+      } else if (stopLoss.type === 'price') {
+        const stopValue = parseFloat(stopLoss.price);
+        slTriggered = totalCurrentValue <= stopValue;
+      } else if (stopLoss.type === 'trailing') {
+        const trailingPercent = parseFloat(stopLoss.trailingPercent || stopLoss.price);
+        const trailingStopValue = parseFloat(bot.stats.highWaterMark) * (1 - trailingPercent / 100);
+        slTriggered = totalCurrentValue <= trailingStopValue;
+      }
+      
+      if (slTriggered) {
+        console.log(`Bot ${bot.name} Stop Loss triggered at ${bot.stats.profitLossPercent.toFixed(2)}% loss`);
+        return true;
+      }
+    }
+
+    return false;
   }
 }
