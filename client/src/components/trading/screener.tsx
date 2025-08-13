@@ -22,6 +22,7 @@ export function Screener({ className }: ScreenerProps) {
   const [filterChange, setFilterChange] = useState<'all' | 'gainers' | 'losers'>('all');
   const [minVolume, setMinVolume] = useState('');
   const [showFilters, setShowFilters] = useState(false);
+  const [timeframe, setTimeframe] = useState<'1h' | '4h' | '1d' | '1w'>('1d');
   
   // Basic Filters
   const [rsiFilter, setRsiFilter] = useState<'all' | 'overbought' | 'oversold' | 'custom'>('all');
@@ -348,8 +349,8 @@ export function Screener({ className }: ScreenerProps) {
           <div className="space-y-4 pt-4 border-t border-trading-border">
             <h3 className="text-sm font-medium text-text-primary">Advanced Filters</h3>
             
-            <div className="flex gap-4">
-              <div className="flex-1">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+              <div>
                 <label className="block text-xs text-text-secondary mb-2">Min Volume (USDT)</label>
                 <Input
                   type="number"
@@ -359,39 +360,53 @@ export function Screener({ className }: ScreenerProps) {
                   className="bg-trading-bg border-trading-border"
                 />
               </div>
-              <div className="flex-1">
+              <div>
+                <label className="block text-xs text-text-secondary mb-2">Timeframe</label>
+                <Select value={timeframe} onValueChange={(value: any) => setTimeframe(value)}>
+                  <SelectTrigger className="bg-trading-bg border-trading-border">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="1h">1 Hour</SelectItem>
+                    <SelectItem value="4h">4 Hours</SelectItem>
+                    <SelectItem value="1d">1 Day</SelectItem>
+                    <SelectItem value="1w">1 Week</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div>
                 <label className="block text-xs text-text-secondary mb-2">Sort By</label>
                 <Select value={sortField} onValueChange={(value: any) => setSortField(value)}>
                   <SelectTrigger className="bg-trading-bg border-trading-border">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="volume24h">Volume 24h</SelectItem>
-                    <SelectItem value="change24h">Price Change</SelectItem>
-                    <SelectItem value="price">Price</SelectItem>
+                    <SelectItem value="volume24h">Trading Volume</SelectItem>
+                    <SelectItem value="change24h">Price Change %</SelectItem>
+                    <SelectItem value="price">Current Price</SelectItem>
                     <SelectItem value="high24h">24h High</SelectItem>
                     <SelectItem value="low24h">24h Low</SelectItem>
-                    <SelectItem value="symbol">Symbol</SelectItem>
-                    <SelectItem value="rsi">RSI</SelectItem>
-                    <SelectItem value="macd">MACD</SelectItem>
-                    <SelectItem value="ma20">EMA 20</SelectItem>
-                    <SelectItem value="ma50">EMA 50</SelectItem>
-                    <SelectItem value="ma200">EMA 200</SelectItem>
-                    <SelectItem value="ema_distance">EMA Distance</SelectItem>
+                    <SelectItem value="symbol">Symbol A-Z</SelectItem>
+                    <SelectItem value="rsi">RSI Value</SelectItem>
+                    <SelectItem value="macd">MACD Signal</SelectItem>
+                    <SelectItem value="ma20">EMA 20 Price</SelectItem>
+                    <SelectItem value="ma50">EMA 50 Price</SelectItem>
+                    <SelectItem value="ma200">EMA 200 Price</SelectItem>
+                    <SelectItem value="ema_distance">EMA Distance %</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
-              <div className="flex-1">
+              <div>
                 <label className="block text-xs text-text-secondary mb-2">Price Range</label>
                 <Select value={priceRangeFilter} onValueChange={(value: any) => setPriceRangeFilter(value)}>
                   <SelectTrigger className="bg-trading-bg border-trading-border">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="all">All Ranges</SelectItem>
-                    <SelectItem value="near_high">Near 24h High</SelectItem>
-                    <SelectItem value="near_low">Near 24h Low</SelectItem>
-                    <SelectItem value="mid_range">Mid Range</SelectItem>
+                    <SelectItem value="all">All Price Ranges</SelectItem>
+                    <SelectItem value="near_high">Near 24h High (90%+)</SelectItem>
+                    <SelectItem value="near_low">Near 24h Low (10%-)</SelectItem>
+                    <SelectItem value="mid_range">Mid Range (40-60%)</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
@@ -528,6 +543,7 @@ export function Screener({ className }: ScreenerProps) {
                   variant="outline"
                   size="sm"
                   onClick={() => {
+                    setTimeframe('1d');
                     setRsiFilter('all');
                     setCustomRsiMin('');
                     setCustomRsiMax('');
@@ -537,10 +553,12 @@ export function Screener({ className }: ScreenerProps) {
                     setMacdFilter('all');
                     setBollingerFilter('all');
                     setMomentumFilter('all');
+                    setPriceRangeFilter('all');
+                    setMomentumFilter('all');
                   }}
                   className="bg-trading-border border-trading-border hover:bg-trading-border/80 w-full"
                 >
-                  Reset Filters
+                  Reset All Filters
                 </Button>
               </div>
             </div>
@@ -705,6 +723,7 @@ export function Screener({ className }: ScreenerProps) {
         <div className="flex justify-between items-center text-sm text-text-secondary">
           <span>Showing {filteredAndSortedCryptos.length} of {cryptocurrencies.length} cryptocurrencies</span>
           <div className="flex items-center space-x-4">
+            <span className="text-xs text-text-secondary">Timeframe: {timeframe === '1h' ? '1 Hour' : timeframe === '4h' ? '4 Hours' : timeframe === '1d' ? '1 Day' : '1 Week'}</span>
             <div className="flex items-center space-x-1">
               <div className="w-2 h-2 bg-profit rounded-full"></div>
               <span className="text-xs">Gainers: {enrichedCryptos.filter(c => parseFloat(c.priceChange24h || '0') > 0).length}</span>
