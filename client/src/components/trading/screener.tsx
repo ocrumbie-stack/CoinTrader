@@ -609,7 +609,7 @@ export function Screener({ className }: ScreenerProps) {
       </div>
 
       {/* Table Body */}
-      <div className="flex-1 overflow-x-auto overflow-y-auto min-w-0">
+      <div className="flex-1 overflow-x-auto overflow-y-auto min-w-0 screener-table-container">
         {filteredAndSortedCryptos.map((crypto) => {
           const priceChange = parseFloat(crypto.priceChange24h || '0');
           const isPositive = priceChange >= 0;
