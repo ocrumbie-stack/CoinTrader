@@ -585,18 +585,6 @@ export function Screener({ className }: ScreenerProps) {
             <div className="text-right">
               <SortButton field="rsi">RSI</SortButton>
             </div>
-            <div className="text-right">
-              <SortButton field="macd">MACD</SortButton>
-            </div>
-            <div className="text-right">
-              <SortButton field="ma20">EMA 20</SortButton>
-            </div>
-            <div className="text-right">
-              <SortButton field="ma50">EMA 50</SortButton>
-            </div>
-            <div className="text-right">
-              <SortButton field="ma200">EMA 200</SortButton>
-            </div>
           </>
         )}
         <div className="text-right">
@@ -644,30 +632,12 @@ export function Screener({ className }: ScreenerProps) {
               {showFilters && (
                 <>
                   <div className="text-right text-sm">
-                    {crypto.rsi ? parseFloat(crypto.rsi).toFixed(1) : '-'}
-                  </div>
-                  <div className="text-right text-sm">
-                    {crypto.macd ? parseFloat(crypto.macd).toFixed(4) : '-'}
-                  </div>
-                  <div className="text-right text-sm">
                     <span className={cn(
-                      ma20 && currentPrice > ma20 ? 'text-profit' : 'text-loss'
+                      parseFloat(crypto.rsi || '50') > 70 ? 'text-orange-500' :
+                      parseFloat(crypto.rsi || '50') < 30 ? 'text-blue-500' :
+                      'text-text-secondary'
                     )}>
-                      ${ma20 ? ma20.toFixed(2) : '-'}
-                    </span>
-                  </div>
-                  <div className="text-right text-sm">
-                    <span className={cn(
-                      ma50 && currentPrice > ma50 ? 'text-profit' : 'text-loss'
-                    )}>
-                      ${ma50 ? ma50.toFixed(2) : '-'}
-                    </span>
-                  </div>
-                  <div className="text-right text-sm">
-                    <span className={cn(
-                      ma200 && currentPrice > ma200 ? 'text-profit' : 'text-loss'
-                    )}>
-                      ${ma200 ? ma200.toFixed(2) : '-'}
+                      {crypto.rsi ? parseFloat(crypto.rsi).toFixed(1) : '-'}
                     </span>
                   </div>
                 </>

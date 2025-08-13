@@ -149,10 +149,10 @@
     @apply bg-trading-panel border-b border-trading-border text-xs font-medium text-text-secondary sticky top-0 z-10;
   }
   
-  .screener-table-row {
-    @apply border-b border-trading-border transition-colors;
+  .screener-table-row,
+  .screener-table-header {
     grid-template-columns: 
-      240px  /* Symbol */
+      280px  /* Symbol */
       140px  /* Price */
       140px  /* Change */
       160px  /* Volume */
@@ -161,37 +161,16 @@
       140px; /* Actions */
   }
   
-  .screener-table-row.with-filters {
-    grid-template-columns: 
-      220px  /* Symbol */
-      120px  /* Price */
-      120px  /* Change */
-      140px  /* Volume */
-      80px   /* RSI */
-      80px   /* MACD */
-      100px  /* EMA 20 */
-      100px  /* EMA 50 */
-      100px  /* EMA 200 */
-      120px  /* High */
-      120px  /* Low */
-      80px   /* Gap fix */
-      140px; /* Actions */
-  }
-  
+  .screener-table-row.with-filters,
   .screener-table-header.with-filters {
     grid-template-columns: 
-      220px  /* Symbol */
-      120px  /* Price */
-      120px  /* Change */
-      140px  /* Volume */
-      80px   /* RSI */
-      80px   /* MACD */
-      100px  /* EMA 20 */
-      100px  /* EMA 50 */
-      100px  /* EMA 200 */
-      120px  /* High */
-      120px  /* Low */
-      80px   /* Gap fix */
+      280px  /* Symbol */
+      140px  /* Price */
+      140px  /* Change */
+      160px  /* Volume */
+      100px  /* RSI */
+      140px  /* High */
+      140px  /* Low */
       140px; /* Actions */
   }
   
