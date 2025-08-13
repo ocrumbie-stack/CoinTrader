@@ -81,6 +81,7 @@ Preferred communication style: Simple, everyday language.
 - **Implemented Settings Modal**: Added functional settings dialog with theme, notifications, sound, and auto-refresh controls
 - **Fixed Limit Price Interface**: Resolved auto-updating placeholder issue in limit order price field, now shows static placeholder with market price reference
 - **Enhanced Order Book**: Fixed real-time WebSocket updates with dynamic bid/ask data that reflects current market prices and realistic trading depth
+- **Improved Screener Filter Organization**: Separated basic filtering (Filters button) from advanced technical analysis (Technical button) to eliminate duplicate information and improve user experience
 
 
 # External Dependencies

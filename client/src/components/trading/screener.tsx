@@ -380,112 +380,47 @@ export function Screener({ className }: ScreenerProps) {
         </div>
 
         {showAdvanced && (
-          <div className="flex gap-4">
-            <div className="flex-1">
-              <label className="block text-xs text-text-secondary mb-2">Min Volume (USDT)</label>
-              <Input
-                type="number"
-                placeholder="1000"
-                value={minVolume}
-                onChange={(e) => setMinVolume(e.target.value)}
-                className="bg-trading-bg border-trading-border"
-              />
-            </div>
-            <div className="flex-1">
-              <label className="block text-xs text-text-secondary mb-2">Sort By</label>
-              <Select value={sortField} onValueChange={(value: any) => setSortField(value)}>
-                <SelectTrigger className="bg-trading-bg border-trading-border">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="volume24h">Volume 24h</SelectItem>
-                  <SelectItem value="change24h">Price Change</SelectItem>
-                  <SelectItem value="price">Price</SelectItem>
-                  <SelectItem value="rsi">RSI</SelectItem>
-                  <SelectItem value="macd">MACD</SelectItem>
-                  <SelectItem value="ma20">EMA 20</SelectItem>
-                  <SelectItem value="ma50">EMA 50</SelectItem>
-                  <SelectItem value="ema_distance">EMA Distance</SelectItem>
-                  <SelectItem value="symbol">Symbol</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="flex-1">
-              <label className="block text-xs text-text-secondary mb-2">RSI Filter</label>
-              <Select value={rsiFilter} onValueChange={(value: any) => setRsiFilter(value)}>
-                <SelectTrigger className="bg-trading-bg border-trading-border">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">All RSI</SelectItem>
-                  <SelectItem value="overbought">Overbought (&gt;70)</SelectItem>
-                  <SelectItem value="oversold">Oversold (&lt;30)</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-          </div>
-        )}
-        
-        {showTechnical && (
           <div className="space-y-4 pt-4 border-t border-trading-border">
-            <h3 className="text-sm font-medium text-text-primary">Technical Analysis Filters</h3>
+            <h3 className="text-sm font-medium text-text-primary">Basic Filters & Sorting</h3>
             
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-              {/* Price vs EMA Filter */}
-              <div>
-                <label className="block text-xs text-text-secondary mb-2">Price vs EMA</label>
-                <Select value={emaFilter} onValueChange={(value: any) => setEmaFilter(value)}>
+            <div className="flex gap-4">
+              <div className="flex-1">
+                <label className="block text-xs text-text-secondary mb-2">Min Volume (USDT)</label>
+                <Input
+                  type="number"
+                  placeholder="1000"
+                  value={minVolume}
+                  onChange={(e) => setMinVolume(e.target.value)}
+                  className="bg-trading-bg border-trading-border"
+                />
+              </div>
+              <div className="flex-1">
+                <label className="block text-xs text-text-secondary mb-2">Sort By</label>
+                <Select value={sortField} onValueChange={(value: any) => setSortField(value)}>
                   <SelectTrigger className="bg-trading-bg border-trading-border">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="all">All Positions</SelectItem>
-                    <SelectItem value="above_20">Above EMA 20</SelectItem>
-                    <SelectItem value="below_20">Below EMA 20</SelectItem>
-                    <SelectItem value="above_50">Above EMA 50</SelectItem>
-                    <SelectItem value="below_50">Below EMA 50</SelectItem>
-                    <SelectItem value="above_both">Above Both EMAs</SelectItem>
-                    <SelectItem value="below_both">Below Both EMAs</SelectItem>
+                    <SelectItem value="volume24h">Volume 24h</SelectItem>
+                    <SelectItem value="change24h">Price Change</SelectItem>
+                    <SelectItem value="price">Price</SelectItem>
+                    <SelectItem value="high24h">24h High</SelectItem>
+                    <SelectItem value="low24h">24h Low</SelectItem>
+                    <SelectItem value="symbol">Symbol</SelectItem>
+                    {showTechnical && (
+                      <>
+                        <SelectItem value="rsi">RSI</SelectItem>
+                        <SelectItem value="macd">MACD</SelectItem>
+                        <SelectItem value="ma20">EMA 20</SelectItem>
+                        <SelectItem value="ma50">EMA 50</SelectItem>
+                        <SelectItem value="ema_distance">EMA Distance</SelectItem>
+                      </>
+                    )}
                   </SelectContent>
                 </Select>
               </div>
-
-              {/* MACD Filter */}
-              <div>
-                <label className="block text-xs text-text-secondary mb-2">MACD Signal</label>
-                <Select value={macdFilter} onValueChange={(value: any) => setMacdFilter(value)}>
-                  <SelectTrigger className="bg-trading-bg border-trading-border">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all">All Signals</SelectItem>
-                    <SelectItem value="bullish">Strong Bullish</SelectItem>
-                    <SelectItem value="bearish">Strong Bearish</SelectItem>
-                    <SelectItem value="crossing_up">Crossing Up</SelectItem>
-                    <SelectItem value="crossing_down">Crossing Down</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-
-              {/* Bollinger Bands Filter */}
-              <div>
-                <label className="block text-xs text-text-secondary mb-2">Bollinger Bands</label>
-                <Select value={bollingerFilter} onValueChange={(value: any) => setBollingerFilter(value)}>
-                  <SelectTrigger className="bg-trading-bg border-trading-border">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all">All Positions</SelectItem>
-                    <SelectItem value="upper_band">Near Upper Band</SelectItem>
-                    <SelectItem value="lower_band">Near Lower Band</SelectItem>
-                    <SelectItem value="squeeze">Band Squeeze</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-
-              {/* Price Range Filter */}
-              <div>
-                <label className="block text-xs text-text-secondary mb-2">Price Range (24h)</label>
+              <div className="flex-1">
+                <label className="block text-xs text-text-secondary mb-2">Price Range</label>
                 <Select value={priceRangeFilter} onValueChange={(value: any) => setPriceRangeFilter(value)}>
                   <SelectTrigger className="bg-trading-bg border-trading-border">
                     <SelectValue />
@@ -498,10 +433,85 @@ export function Screener({ className }: ScreenerProps) {
                   </SelectContent>
                 </Select>
               </div>
+            </div>
+          </div>
+        )}
+        
+        {showTechnical && (
+          <div className="space-y-4 pt-4 border-t border-trading-border">
+            <h3 className="text-sm font-medium text-text-primary">Advanced Technical Analysis</h3>
+            
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              {/* RSI Filter */}
+              <div>
+                <label className="block text-xs text-text-secondary mb-2">RSI Levels</label>
+                <Select value={rsiFilter} onValueChange={(value: any) => setRsiFilter(value)}>
+                  <SelectTrigger className="bg-trading-bg border-trading-border">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All RSI Levels</SelectItem>
+                    <SelectItem value="overbought">Overbought (&gt;70)</SelectItem>
+                    <SelectItem value="oversold">Oversold (&lt;30)</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+
+              {/* Price vs EMA Filter */}
+              <div>
+                <label className="block text-xs text-text-secondary mb-2">Price vs EMA</label>
+                <Select value={emaFilter} onValueChange={(value: any) => setEmaFilter(value)}>
+                  <SelectTrigger className="bg-trading-bg border-trading-border">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All EMA Positions</SelectItem>
+                    <SelectItem value="above_20">Above EMA 20</SelectItem>
+                    <SelectItem value="below_20">Below EMA 20</SelectItem>
+                    <SelectItem value="above_50">Above EMA 50</SelectItem>
+                    <SelectItem value="below_50">Below EMA 50</SelectItem>
+                    <SelectItem value="above_both">Above Both EMAs</SelectItem>
+                    <SelectItem value="below_both">Below Both EMAs</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+
+              {/* MACD Filter */}
+              <div>
+                <label className="block text-xs text-text-secondary mb-2">MACD Signals</label>
+                <Select value={macdFilter} onValueChange={(value: any) => setMacdFilter(value)}>
+                  <SelectTrigger className="bg-trading-bg border-trading-border">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All MACD States</SelectItem>
+                    <SelectItem value="bullish">Strong Bullish</SelectItem>
+                    <SelectItem value="bearish">Strong Bearish</SelectItem>
+                    <SelectItem value="crossing_up">Bullish Crossover</SelectItem>
+                    <SelectItem value="crossing_down">Bearish Crossover</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+
+              {/* Bollinger Bands Filter */}
+              <div>
+                <label className="block text-xs text-text-secondary mb-2">Bollinger Bands</label>
+                <Select value={bollingerFilter} onValueChange={(value: any) => setBollingerFilter(value)}>
+                  <SelectTrigger className="bg-trading-bg border-trading-border">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All Band Positions</SelectItem>
+                    <SelectItem value="upper_band">Near Upper Band</SelectItem>
+                    <SelectItem value="lower_band">Near Lower Band</SelectItem>
+                    <SelectItem value="squeeze">Band Squeeze</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
 
               {/* Momentum Filter */}
               <div>
-                <label className="block text-xs text-text-secondary mb-2">Momentum</label>
+                <label className="block text-xs text-text-secondary mb-2">Momentum Strength</label>
                 <Select value={momentumFilter} onValueChange={(value: any) => setMomentumFilter(value)}>
                   <SelectTrigger className="bg-trading-bg border-trading-border">
                     <SelectValue />
@@ -515,7 +525,7 @@ export function Screener({ className }: ScreenerProps) {
                 </Select>
               </div>
 
-              {/* Reset Filters Button */}
+              {/* Reset Technical Filters Button */}
               <div className="flex items-end">
                 <Button
                   variant="outline"
@@ -525,12 +535,11 @@ export function Screener({ className }: ScreenerProps) {
                     setEmaFilter('all');
                     setMacdFilter('all');
                     setBollingerFilter('all');
-                    setPriceRangeFilter('all');
                     setMomentumFilter('all');
                   }}
                   className="bg-trading-border border-trading-border hover:bg-trading-border/80 w-full"
                 >
-                  Reset Technical Filters
+                  Reset Technical
                 </Button>
               </div>
             </div>
