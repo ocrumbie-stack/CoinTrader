@@ -571,30 +571,30 @@ export function Screener({ className }: ScreenerProps) {
         <div className="text-left">
           <SortButton field="symbol">Symbol</SortButton>
         </div>
-        <div className="text-center">
+        <div className="text-left">
           <SortButton field="price">Price</SortButton>
         </div>
-        <div className="text-center">
+        <div className="text-left">
           <SortButton field="change24h">24h Change</SortButton>
         </div>
-        <div className="text-center">
+        <div className="text-left">
           <SortButton field="change5m">5m Change</SortButton>
         </div>
-        <div className="text-center">
+        <div className="text-left">
           <SortButton field="change1h">1hr Change</SortButton>
         </div>
-        <div className="text-center">
+        <div className="text-left">
           <SortButton field="volume24h">Volume</SortButton>
         </div>
         {showFilters && (
-          <div className="text-center">
+          <div className="text-left">
             <SortButton field="rsi">RSI</SortButton>
           </div>
         )}
-        <div className="text-center">
+        <div className="text-left">
           <SortButton field="high24h">24h High</SortButton>
         </div>
-        <div className="text-center">
+        <div className="text-left">
           <SortButton field="low24h">24h Low</SortButton>
         </div>
         <div className="text-center">Actions</div>
@@ -624,24 +624,24 @@ export function Screener({ className }: ScreenerProps) {
                   <div className="text-xs text-text-secondary">{crypto.name}</div>
                 </div>
               </div>
-              <div className="text-center text-sm font-medium">
+              <div className="text-left text-sm font-medium">
                 ${parseFloat(crypto.currentPrice).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 6 })}
               </div>
-              <div className={cn("text-center text-sm", isPositive ? "text-profit" : "text-loss")}>
+              <div className={cn("text-left text-sm", isPositive ? "text-profit" : "text-loss")}>
                 {isPositive ? '+' : ''}{priceChange.toFixed(2)}%
               </div>
-              <div className={cn("text-center text-sm", parseFloat(crypto.priceChange5m || '0') >= 0 ? "text-profit" : "text-loss")}>
+              <div className={cn("text-left text-sm", parseFloat(crypto.priceChange5m || '0') >= 0 ? "text-profit" : "text-loss")}>
                 {parseFloat(crypto.priceChange5m || '0') >= 0 ? '+' : ''}{parseFloat(crypto.priceChange5m || '0').toFixed(2)}%
               </div>
-              <div className={cn("text-center text-sm", parseFloat(crypto.priceChange1h || '0') >= 0 ? "text-profit" : "text-loss")}>
+              <div className={cn("text-left text-sm", parseFloat(crypto.priceChange1h || '0') >= 0 ? "text-profit" : "text-loss")}>
                 {parseFloat(crypto.priceChange1h || '0') >= 0 ? '+' : ''}{parseFloat(crypto.priceChange1h || '0').toFixed(2)}%
               </div>
-              <div className="text-center text-sm">
+              <div className="text-left text-sm">
                 ${parseFloat(crypto.volume24h || '0').toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}
               </div>
               {showFilters && (
                 <>
-                  <div className="text-center text-sm">
+                  <div className="text-left text-sm">
                     <span className={cn(
                       parseFloat(crypto.rsi || '50') > 70 ? 'text-orange-500' :
                       parseFloat(crypto.rsi || '50') < 30 ? 'text-blue-500' :
@@ -652,10 +652,10 @@ export function Screener({ className }: ScreenerProps) {
                   </div>
                 </>
               )}
-              <div className="text-center text-sm">
+              <div className="text-left text-sm">
                 ${parseFloat(crypto.high24h || '0').toFixed(2)}
               </div>
-              <div className="text-center text-sm">
+              <div className="text-left text-sm">
                 ${parseFloat(crypto.low24h || '0').toFixed(2)}
               </div>
               <div className="flex items-center justify-center space-x-2">
