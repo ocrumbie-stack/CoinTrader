@@ -8,7 +8,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { useTrading } from '@/hooks/use-trading';
+import { useTrading } from '@/contexts/trading-context';
 import { useWebSocket } from '@/hooks/use-websocket';
 import { apiRequest } from '@/lib/queryClient';
 import { cn } from '@/lib/utils';
@@ -53,14 +53,9 @@ export function TradingForm({ className }: TradingFormProps) {
   const { selectedSymbol, getCurrentCrypto, createOrder, isCreatingOrder } = useTrading();
   const { priceUpdates } = useWebSocket();
   
-  // Debug logging
-  console.log('TradingForm - Selected Symbol:', selectedSymbol);
-  
   const currentCrypto = getCurrentCrypto();
   const priceUpdate = priceUpdates.find(p => p.symbol === selectedSymbol);
   const currentPrice = priceUpdate?.price || currentCrypto?.currentPrice || '0';
-  
-  console.log('TradingForm - Current Crypto:', currentCrypto?.name, currentPrice);
 
   // Calculate total when amount changes (for market orders)
   const handleAmountChange = (value: string) => {

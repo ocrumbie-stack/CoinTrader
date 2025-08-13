@@ -1,4 +1,4 @@
-import { useTrading } from '@/hooks/use-trading';
+import { useTrading } from '@/contexts/trading-context';
 import { cn } from '@/lib/utils';
 
 interface PortfolioProps {

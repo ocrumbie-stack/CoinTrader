@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Plus } from 'lucide-react';
-import { useTrading } from '@/hooks/use-trading';
+import { useTrading } from '@/contexts/trading-context';
 import { useWebSocket } from '@/hooks/use-websocket';
 import { cn } from '@/lib/utils';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
@@ -164,7 +164,6 @@ export function Watchlist({ className }: WatchlistProps) {
             <div
               key={crypto.id}
               onClick={() => {
-                console.log('Selecting crypto:', crypto.symbol);
                 setSelectedSymbol(crypto.symbol);
               }}
               className={cn(

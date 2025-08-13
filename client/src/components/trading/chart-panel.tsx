@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { TrendingUp, BarChart3 } from 'lucide-react';
 import { LineChart, Line, XAxis, YAxis, ResponsiveContainer, Tooltip } from 'recharts';
-import { useTrading } from '@/hooks/use-trading';
+import { useTrading } from '@/contexts/trading-context';
 import { useWebSocket } from '@/hooks/use-websocket';
 import type { CandlestickData } from '@shared/schema';
 import { cn } from '@/lib/utils';
@@ -15,9 +15,6 @@ export function ChartPanel({ className }: ChartPanelProps) {
   const [timeframe, setTimeframe] = useState('1m');
   const { selectedSymbol, getCurrentCrypto } = useTrading();
   const { priceUpdates } = useWebSocket();
-  
-  // Debug logging
-  console.log('ChartPanel - Selected Symbol:', selectedSymbol);
   
   const currentCrypto = getCurrentCrypto();
   const priceUpdate = priceUpdates.find(p => p.symbol === selectedSymbol);
