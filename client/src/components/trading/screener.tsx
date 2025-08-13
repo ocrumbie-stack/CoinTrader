@@ -549,11 +549,16 @@ export function Screener({ className }: ScreenerProps) {
       </div>
 
       {/* Table Header */}
-      <div className={cn(
-        "grid gap-4 px-4 py-3 bg-trading-panel border-b border-trading-border text-xs font-medium text-text-secondary min-w-max",
-        showFilters ? "grid-cols-13" : "grid-cols-8"
-      )}>
-        <div className="col-span-2">
+      <div 
+        className="grid gap-4 px-4 py-3 bg-trading-panel border-b border-trading-border text-xs font-medium text-text-secondary"
+        style={{
+          gridTemplateColumns: showFilters 
+            ? '2fr 1fr 1fr 1fr 1fr 1fr 1fr 1fr 1fr 1fr 1fr 1fr 140px'
+            : '2fr 1fr 1fr 1fr 1fr 1fr 140px',
+          minWidth: showFilters ? '1200px' : '800px'
+        }}
+      >
+        <div>
           <SortButton field="symbol">Symbol</SortButton>
         </div>
         <div className="text-right">
@@ -606,12 +611,15 @@ export function Screener({ className }: ScreenerProps) {
           return (
             <div
               key={crypto.symbol}
-              className={cn(
-                "grid gap-4 px-4 py-3 border-b border-trading-border hover:bg-trading-panel/50 transition-colors min-w-max",
-                showFilters ? "grid-cols-13" : "grid-cols-8"
-              )}
+              className="grid gap-4 px-4 py-3 border-b border-trading-border hover:bg-trading-panel/50 transition-colors"
+              style={{
+                gridTemplateColumns: showFilters 
+                  ? '2fr 1fr 1fr 1fr 1fr 1fr 1fr 1fr 1fr 1fr 1fr 1fr 140px'
+                  : '2fr 1fr 1fr 1fr 1fr 1fr 140px',
+                minWidth: showFilters ? '1200px' : '800px'
+              }}
             >
-              <div className="col-span-2 flex items-center space-x-3">
+              <div className="flex items-center space-x-3">
                 <div className="w-8 h-8 bg-trading-border rounded-full flex items-center justify-center text-xs font-medium">
                   {crypto.symbol.slice(0, 2)}
                 </div>
