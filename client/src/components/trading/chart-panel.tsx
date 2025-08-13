@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { TrendingUp, BarChart3 } from "lucide-react";
 import { useTrading } from "@/contexts/trading-context";
@@ -8,12 +8,57 @@ import { useWebSocket } from "@/hooks/use-websocket";
 import type { CandlestickData } from "@shared/schema";
 import { cn } from "@/lib/utils";
 
+declare global {
+  interface Window {
+    LightweightCharts?: any;
+  }
+}
+
+const LW_URL =
+  "https://unpkg.com/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js";
+
+type TF = "1m" | "5m" | "15m" | "1h" | "4h" | "1d";
+
 interface ChartPanelProps {
   className?: string;
 }
 
+/* ---------- helpers ---------- */
+
+const tfToSec = (tf: TF) =>
+  tf === "1m" ? 60 :
+  tf === "5m" ? 300 :
+  tf === "15m" ? 900 :
+  tf === "1h" ? 3600 :
+  tf === "4h" ? 14400 :        // 4h
+  86400;                       // 1d
+
+const floorToBucket = (unixSec: number, tf: TF) => {
+  const step = tfToSec(tf);
+  return Math.floor(unixSec / step) * step;
+};
+
+const ensureSeconds = (ts: number) => (String(ts).length === 10 ? ts : Math.floor(ts / 1000));
+
+/* Sort ascending, drop NaN, and de-duplicate by time (last wins) */
+function normalizeCandles(raw: CandlestickData[]) {
+  const map = new Map<number, { time: number; open: number; high: number; low: number; close: number }>();
+  for (const c of raw) {
+    const time = ensureSeconds(Number(c.timestamp));
+    const open = parseFloat(c.open);
+    const high = parseFloat(c.high);
+    const low = parseFloat(c.low);
+    const close = parseFloat(c.close);
+    if ([time, open, high, low, close].some((v) => Number.isNaN(v))) continue;
+    map.set(time, { time, open, high, low, close }); // last one wins
+  }
+  return Array.from(map.values()).sort((a, b) => a.time - b.time);
+}
+
+/* ---------- component ---------- */
+
 export function ChartPanel({ className }: ChartPanelProps) {
-  const [timeframe, setTimeframe] = useState<"1m" | "5m" | "15m" | "1h" | "4h" | "1d">("1m");
+  const [timeframe, setTimeframe] = useState<TF>("1m");
   const [showIndicators, setShowIndicators] = useState(false);
 
   const { selectedSymbol, getCurrentCrypto } = useTrading();
@@ -22,10 +67,8 @@ export function ChartPanel({ className }: ChartPanelProps) {
   const currentCrypto = getCurrentCrypto();
   const priceUpdate = priceUpdates.find((p) => p.symbol === selectedSymbol);
 
-  // Encode symbol for API (e.g., BTC/USDT -> BTC%2FUSDT)
   const encodedSymbol = selectedSymbol.replace("/", "%2F");
 
-  // --- Fetch candlesticks (adds explicit queryFn and better errors) ---
   const {
     data: candlestickData = [],
     isLoading,
@@ -45,62 +88,81 @@ export function ChartPanel({ className }: ChartPanelProps) {
     },
   });
 
-  // --- Transform data for lightweight-charts ---
-  const lcCandles = candlestickData.map((c) => {
-    const open = parseFloat(c.open);
-    const high = parseFloat(c.high);
-    const low = parseFloat(c.low);
-    const close = parseFloat(c.close);
-    const tsRaw = Number(c.timestamp);
-    const time = String(tsRaw).length === 10 ? tsRaw : Math.floor(tsRaw / 1000); // seconds
-    return { time, open, high, low, close };
-  });
+  // Normalize once per fetch
+  const initialCandles = useMemo(() => normalizeCandles(candlestickData), [candlestickData]);
 
-  const lcSma20 =
-    showIndicators
-      ? (candlestickData
-          .map((_, i) => {
-            if (i < 19) return null;
-            const avg =
-              candlestickData
-                .slice(i - 19, i + 1)
-                .reduce((s, k) => s + parseFloat(k.close), 0) / 20;
-            const tsRaw = Number(candlestickData[i].timestamp);
-            const time = String(tsRaw).length === 10 ? tsRaw : Math.floor(tsRaw / 1000);
-            return { time, value: avg };
-          })
-          .filter(Boolean) as { time: number; value: number }[])
-      : [];
+  // Optional SMA20 (based on normalized series)
+  const lcSma20 = useMemo(() => {
+    if (!showIndicators || initialCandles.length < 20) return [];
+    const out: { time: number; value: number }[] = [];
+    let rolling = 0;
+    for (let i = 0; i < initialCandles.length; i++) {
+      rolling += initialCandles[i].close;
+      if (i >= 20) rolling -= initialCandles[i - 20].close;
+      if (i >= 19) out.push({ time: initialCandles[i].time, value: rolling / 20 });
+    }
+    return out;
+  }, [showIndicators, initialCandles]);
 
-  // --- Chart creation / updates ---
-  const lcRef = useRef<HTMLDivElement | null>(null);
+  /* ---- chart refs ---- */
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const chartRef = useRef<any>(null);
+  const candleSeriesRef = useRef<any>(null);
+  const smaSeriesRef = useRef<any>(null);
+  const lastCandleRef = useRef<{ time: number; open: number; high: number; low: number; close: number } | null>(null);
+  const resizeObsRef = useRef<ResizeObserver | null>(null);
 
+  // Create chart once per (timeframe OR initial data reset)
   useEffect(() => {
-    if (!lcRef.current || lcCandles.length === 0) return;
+    if (!containerRef.current || initialCandles.length === 0) return;
 
-    let chart: any, candleSeries: any, smaSeries: any, ro: ResizeObserver | null = null;
+    let cancelled = false;
+
+    const ensureScript = () =>
+      new Promise<void>((resolve, reject) => {
+        if (window.LightweightCharts) return resolve();
+        const s = document.createElement("script");
+        s.src = LW_URL;
+        s.async = true;
+        s.onload = () => resolve();
+        s.onerror = (e) => reject(e);
+        document.head.appendChild(s);
+      });
 
     (async () => {
-      const { createChart, CrosshairMode } = await import("lightweight-charts");
+      await ensureScript();
+      if (cancelled || !containerRef.current) return;
 
-      chart = createChart(lcRef.current, {
-        width: lcRef.current.clientWidth,
-        height: lcRef.current.clientHeight,
+      // Dispose existing chart if any (switch TF, refetch, etc.)
+      if (resizeObsRef.current) {
+        resizeObsRef.current.disconnect();
+        resizeObsRef.current = null;
+      }
+      if (chartRef.current) {
+        chartRef.current.remove();
+        chartRef.current = null;
+        candleSeriesRef.current = null;
+        smaSeriesRef.current = null;
+      }
+
+      const LW = window.LightweightCharts;
+
+      const chart = LW.createChart(containerRef.current, {
+        width: containerRef.current.clientWidth,
+        height: containerRef.current.clientHeight,
         layout: { background: { type: "solid", color: "#0b0f14" }, textColor: "#9ca3af" },
-        grid: {
-          horzLines: { color: "#111827" },
-          vertLines: { color: "#111827" },
-        },
+        grid: { horzLines: { color: "#111827" }, vertLines: { color: "#111827" } },
         rightPriceScale: { borderVisible: false },
         timeScale: {
           borderVisible: false,
           timeVisible: true,
           secondsVisible: timeframe === "1m",
         },
-        crosshair: { mode: CrosshairMode.Normal },
+        localization: { priceFormatter: (p: number) => p.toLocaleString("en-US", { maximumFractionDigits: 8 }) },
+        crosshair: { mode: LW.CrosshairMode.Normal },
       });
 
-      candleSeries = chart.addCandlestickSeries({
+      const candles = chart.addCandlestickSeries({
         upColor: "#22c55e",
         downColor: "#ef4444",
         borderUpColor: "#22c55e",
@@ -108,34 +170,79 @@ export function ChartPanel({ className }: ChartPanelProps) {
         wickUpColor: "#22c55e",
         wickDownColor: "#ef4444",
       });
-      candleSeries.setData(lcCandles);
+      candles.setData(initialCandles);
 
+      let sma: any = null;
       if (lcSma20.length) {
-        smaSeries = chart.addLineSeries({ lineWidth: 2 });
-        smaSeries.setData(lcSma20);
+        sma = chart.addLineSeries({ lineWidth: 2, priceLineVisible: false });
+        sma.setData(lcSma20);
       }
 
       chart.timeScale().fitContent();
 
-      // Resize observer
-      ro = new ResizeObserver(() => {
-        if (!lcRef.current) return;
-        chart.applyOptions({
-          width: lcRef.current.clientWidth,
-          height: lcRef.current.clientHeight,
+      // Keep refs
+      chartRef.current = chart;
+      candleSeriesRef.current = candles;
+      smaSeriesRef.current = sma;
+      lastCandleRef.current = initialCandles[initialCandles.length - 1];
+
+      // Resize
+      const ro = new ResizeObserver(() => {
+        if (!containerRef.current || !chartRef.current) return;
+        chartRef.current.applyOptions({
+          width: containerRef.current.clientWidth,
+          height: containerRef.current.clientHeight,
         });
       });
-      ro.observe(lcRef.current);
+      ro.observe(containerRef.current);
+      resizeObsRef.current = ro;
     })();
 
     return () => {
-      ro?.disconnect();
-      if (chart) chart.remove();
+      cancelled = true;
     };
-    // Rebuild when timeframe, indicator toggle, or data changes
-  }, [timeframe, showIndicators, candlestickData]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [timeframe, initialCandles, lcSma20]); // rebuild if TF or fresh data changes
 
-  // --- Helpers for header ---
+  /* ---- live update: merge priceUpdate into the current candle ---- */
+  useEffect(() => {
+    const series = candleSeriesRef.current;
+    const last = lastCandleRef.current;
+    if (!series || !last) return;
+    if (!priceUpdate || !priceUpdate.price) return;
+
+    const price = parseFloat(priceUpdate.price);
+    if (Number.isNaN(price)) return;
+
+    const nowSec = ensureSeconds(Date.now());
+    const bucket = floorToBucket(nowSec, timeframe);
+
+    if (bucket === last.time) {
+      // update current candle
+      const updated = {
+        time: last.time,
+        open: last.open,
+        high: Math.max(last.high, price),
+        low: Math.min(last.low, price),
+        close: price,
+      };
+      series.update(updated);
+      lastCandleRef.current = updated;
+    } else if (bucket > last.time) {
+      // push a new candle (gap-fill if WS is slow)
+      const newCandle = {
+        time: bucket,
+        open: last.close,
+        high: price,
+        low: price,
+        close: price,
+      };
+      series.update(newCandle);
+      lastCandleRef.current = newCandle;
+    }
+  }, [priceUpdate, timeframe]);
+
+  /* ---------- header helpers ---------- */
+
   const getCryptoIcon = (symbol: string) => {
     const colors: Record<string, string> = {
       "BTC/USDT": "bg-orange-500",
@@ -158,7 +265,7 @@ export function ChartPanel({ className }: ChartPanelProps) {
   const formatPrice = (price?: string) => {
     if (!price) return "0.00";
     const num = parseFloat(price);
-    return num.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    return num.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 8 });
   };
 
   const formatChange = (change?: string) => {
@@ -171,7 +278,8 @@ export function ChartPanel({ className }: ChartPanelProps) {
   const { color, icon } = getCryptoIcon(selectedSymbol);
   const changeNum = parseFloat(priceUpdate?.priceChange24h || currentCrypto?.priceChange24h || "0");
 
-  // --- Render ---
+  /* ---------- render ---------- */
+
   return (
     <div className={cn("flex-1 bg-trading-bg flex flex-col", className)}>
       {/* Header */}
@@ -238,7 +346,7 @@ export function ChartPanel({ className }: ChartPanelProps) {
         </div>
       </div>
 
-      {/* Chart Area — explicit height so the canvas can render */}
+      {/* Chart Area */}
       <div className="relative bg-trading-bg h-[460px] md:h-[520px] lg:h-[600px]">
         {isLoading ? (
           <div className="absolute inset-0 flex items-center justify-center">
@@ -254,8 +362,8 @@ export function ChartPanel({ className }: ChartPanelProps) {
               <p className="text-red-400">Chart data temporarily unavailable</p>
             </div>
           </div>
-        ) : lcCandles.length > 0 ? (
-          <div ref={lcRef} className="absolute inset-0" />
+        ) : initialCandles.length > 0 ? (
+          <div ref={containerRef} className="absolute inset-0" />
         ) : (
           <div className="absolute inset-0 flex items-center justify-center">
             <div className="text-center">
@@ -266,13 +374,14 @@ export function ChartPanel({ className }: ChartPanelProps) {
         )}
 
         {/* Current price pill */}
-        {priceUpdate && lcCandles.length > 0 && (
+        {priceUpdate && initialCandles.length > 0 && (
           <div className="absolute right-4 top-1/2 -translate-y-1/2 bg-profit text-white text-xs px-2 py-1 rounded-l font-mono">
-            ${formatPrice(priceUpdate.price)}
+            {formatPrice(priceUpdate.price)}
           </div>
         )}
       </div>
     </div>
   );
 }
-test
+
+
