@@ -87,6 +87,9 @@ Preferred communication style: Simple, everyday language.
 - **Enhanced Watchlist Integration**: Added direct watchlist management functionality within screener results with visual feedback
 - **Consolidated Advanced Filters**: Unified screener filters into single "Advanced Filters" interface with custom RSI inputs and separate EMA controls for improved organization
 - **Fixed Table Layout Issues**: Resolved critical responsive table layout problem where toggling advanced filters caused column stacking by implementing explicit CSS grid template columns with fixed minimum widths
+- **Enhanced Screener Timeframes**: Added 5m and 1hr percentage change columns with proper color coding to provide comprehensive short-term price movement insights
+- **Optimized Column Layout**: Simplified table structure by removing MACD and EMA display columns while maintaining filtering functionality, achieving perfect column alignment with 9 base columns (10 with RSI when filters enabled)
+- **Improved Data Schema**: Extended cryptocurrency schema with priceChange5m and priceChange1h fields, updated storage layer with realistic sample data across all timeframes
 
 
 # External Dependencies
