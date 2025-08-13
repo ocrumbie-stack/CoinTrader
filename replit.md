@@ -75,6 +75,8 @@ Preferred communication style: Simple, everyday language.
 - **Added Take Profit/Stop Loss**: Comprehensive TP/SL functionality with percentage-based and price-based options for all order types
 - **Integrated Trailing Stops**: Trailing stop functionality integrated into stop loss dropdown for streamlined risk management
 - **Simplified Order Types**: Removed stop orders, keeping only Market, Limit, and Bot execution with TP/SL available for all types
+- **Enhanced EMA Bot Strategy**: Clarified EMA bot to use crossover signals for entry only, with exits controlled by TP/SL settings for continuous operation
+- **Fixed UI Scrolling Issues**: Added proper overflow handling to both Bots tab main content and bot creation dialog for optimal user experience
 
 
 # External Dependencies
