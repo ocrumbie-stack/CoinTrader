@@ -568,7 +568,7 @@ export function Screener({ className }: ScreenerProps) {
 
       {/* Table Header */}
       <div className={`screener-table-header ${showFilters ? 'with-filters' : 'without-filters'}`}>
-        <div>
+        <div className="text-left">
           <SortButton field="symbol">Symbol</SortButton>
         </div>
         <div className="text-right">
@@ -587,11 +587,9 @@ export function Screener({ className }: ScreenerProps) {
           <SortButton field="volume24h">Volume</SortButton>
         </div>
         {showFilters && (
-          <>
-            <div className="text-right">
-              <SortButton field="rsi">RSI</SortButton>
-            </div>
-          </>
+          <div className="text-right">
+            <SortButton field="rsi">RSI</SortButton>
+          </div>
         )}
         <div className="text-right">
           <SortButton field="high24h">24h High</SortButton>
@@ -617,7 +615,7 @@ export function Screener({ className }: ScreenerProps) {
               key={crypto.symbol}
               className={`screener-table-row ${showFilters ? 'with-filters' : 'without-filters'}`}
             >
-              <div className="flex items-center space-x-3">
+              <div className="flex items-center space-x-3 text-left">
                 <div className="w-8 h-8 bg-trading-border rounded-full flex items-center justify-center text-xs font-medium">
                   {crypto.symbol.slice(0, 2)}
                 </div>

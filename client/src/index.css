@@ -140,8 +140,8 @@
   .screener-table-header,
   .screener-table-row {
     @apply grid;
-    gap: 16px;
-    padding: 12px 16px;
+    gap: 12px;
+    padding: 8px 12px;
     align-items: center;
   }
   
@@ -152,30 +152,30 @@
   .screener-table-row,
   .screener-table-header {
     grid-template-columns: 
-      240px  /* Symbol */
-      120px  /* Price */
-      120px  /* 24h Change */
-      120px  /* 5m Change */
-      120px  /* 1hr Change */
-      140px  /* Volume */
-      120px  /* High */
-      120px  /* Low */
-      140px; /* Actions */
+      minmax(220px, 1fr)  /* Symbol - left aligned */
+      110px  /* Price - right aligned */
+      110px  /* 24h Change - right aligned */
+      110px  /* 5m Change - right aligned */
+      110px  /* 1hr Change - right aligned */
+      130px  /* Volume - right aligned */
+      110px  /* High - right aligned */
+      110px  /* Low - right aligned */
+      120px; /* Actions - center aligned */
   }
   
   .screener-table-row.with-filters,
   .screener-table-header.with-filters {
     grid-template-columns: 
-      200px  /* Symbol */
-      100px  /* Price */
-      100px  /* 24h Change */
-      100px  /* 5m Change */
-      100px  /* 1hr Change */
-      120px  /* Volume */
-      80px   /* RSI */
-      100px  /* High */
-      100px  /* Low */
-      140px; /* Actions */
+      minmax(200px, 1fr)  /* Symbol - left aligned */
+      100px  /* Price - right aligned */
+      100px  /* 24h Change - right aligned */
+      100px  /* 5m Change - right aligned */
+      100px  /* 1hr Change - right aligned */
+      110px  /* Volume - right aligned */
+      70px   /* RSI - right aligned */
+      100px  /* High - right aligned */
+      100px  /* Low - right aligned */
+      120px; /* Actions - center aligned */
   }
   
   .screener-table-row:hover {
