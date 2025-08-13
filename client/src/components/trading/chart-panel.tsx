@@ -20,8 +20,8 @@ export function ChartPanel({ className }: ChartPanelProps) {
   const priceUpdate = priceUpdates.find(p => p.symbol === selectedSymbol);
   
   // Fetch candlestick data
-  const { data: candlestickData = [] } = useQuery<CandlestickData[]>({
-    queryKey: ['/api/candlestick', selectedSymbol],
+  const { data: candlestickData = [], isLoading, error } = useQuery<CandlestickData[]>({
+    queryKey: [`/api/candlestick/${selectedSymbol}`],
     enabled: !!selectedSymbol,
   });
 
@@ -38,6 +38,16 @@ export function ChartPanel({ className }: ChartPanelProps) {
     low: parseFloat(candle.low),
     volume: parseFloat(candle.volume),
   }));
+
+  // Debug logging
+  console.log('Chart debug:', {
+    selectedSymbol,
+    isLoading,
+    error,
+    candlestickDataLength: candlestickData.length,
+    chartDataLength: chartData.length,
+    sampleData: chartData.slice(0, 2)
+  });
 
   const getCryptoIcon = (symbol: string) => {
     const colors: Record<string, string> = {
