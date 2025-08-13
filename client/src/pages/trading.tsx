@@ -11,7 +11,7 @@ import { RecentOrders } from '@/components/trading/recent-orders';
 export default function Trading() {
   return (
     <TradingProvider>
-      <div className="flex h-screen bg-trading-bg text-text-primary overflow-hidden">
+      <div className="flex h-screen bg-trading-bg text-text-primary">
         {/* Sidebar Navigation */}
         <Sidebar />
 
@@ -23,23 +23,19 @@ export default function Trading() {
           {/* Main Trading Interface */}
           <div className="flex-1 flex overflow-hidden">
             {/* Left Panel - Watchlist & Order Book */}
-            <div className="w-80 bg-trading-panel border-r border-trading-border flex flex-col overflow-hidden">
-              <div className="flex-1 overflow-y-auto">
-                <Watchlist />
-                <OrderBook />
-              </div>
+            <div className="w-80 bg-trading-panel border-r border-trading-border flex flex-col">
+              <Watchlist />
+              <OrderBook />
             </div>
 
             {/* Center Panel - Chart */}
             <ChartPanel />
 
             {/* Right Panel - Trading & Portfolio */}
-            <div className="w-80 bg-trading-panel border-l border-trading-border flex flex-col overflow-hidden">
-              <div className="flex-1 overflow-y-auto">
-                <TradingForm />
-                <Portfolio />
-                <RecentOrders />
-              </div>
+            <div className="w-80 bg-trading-panel border-l border-trading-border flex flex-col max-h-full overflow-y-auto">
+              <TradingForm />
+              <Portfolio />
+              <RecentOrders />
             </div>
           </div>
         </div>

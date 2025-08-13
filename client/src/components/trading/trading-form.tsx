@@ -219,7 +219,7 @@ export function TradingForm({ className }: TradingFormProps) {
 
 
   return (
-    <div className={cn("border-b border-trading-border flex-shrink-0", className)}>
+    <div className={cn("border-b border-trading-border", className)}>
       {/* Trading Pair Header */}
       <div className="p-3 border-b border-trading-border bg-trading-panel">
         <div className="flex items-center justify-between">
