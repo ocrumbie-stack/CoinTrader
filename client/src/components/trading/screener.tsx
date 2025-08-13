@@ -5,13 +5,14 @@ import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useTrading } from '@/hooks/use-trading';
 import { useWebSocket } from '@/hooks/use-websocket';
+import { useLocation } from 'wouter';
 import { cn } from '@/lib/utils';
 
 interface ScreenerProps {
   className?: string;
 }
 
-type SortField = 'symbol' | 'price' | 'change24h' | 'volume24h' | 'high24h' | 'low24h' | 'rsi' | 'macd' | 'ma20' | 'ma50' | 'ema_distance';
+type SortField = 'symbol' | 'price' | 'change24h' | 'volume24h' | 'high24h' | 'low24h' | 'rsi' | 'macd' | 'ma20' | 'ma50' | 'ma200' | 'ema_distance';
 type SortDirection = 'asc' | 'desc';
 
 export function Screener({ className }: ScreenerProps) {
@@ -25,7 +26,7 @@ export function Screener({ className }: ScreenerProps) {
   
   // Technical Analysis Filters
   const [rsiFilter, setRsiFilter] = useState<'all' | 'overbought' | 'oversold'>('all');
-  const [emaFilter, setEmaFilter] = useState<'all' | 'above_20' | 'below_20' | 'above_50' | 'below_50' | 'above_both' | 'below_both'>('all');
+  const [emaFilter, setEmaFilter] = useState<'all' | 'above_20' | 'below_20' | 'above_50' | 'below_50' | 'above_200' | 'below_200' | 'above_all' | 'below_all'>('all');
   const [macdFilter, setMacdFilter] = useState<'all' | 'bullish' | 'bearish' | 'crossing_up' | 'crossing_down'>('all');
   const [bollingerFilter, setBollingerFilter] = useState<'all' | 'upper_band' | 'lower_band' | 'squeeze'>('all');
   const [priceRangeFilter, setPriceRangeFilter] = useState<'all' | 'near_high' | 'near_low' | 'mid_range'>('all');
@@ -33,6 +34,7 @@ export function Screener({ className }: ScreenerProps) {
 
   const { cryptocurrencies, setSelectedSymbol, addToWatchlist, removeFromWatchlist, watchlist } = useTrading();
   const { priceUpdates } = useWebSocket();
+  const [location, navigate] = useLocation();
 
   // Merge real-time data with stored data
   const enrichedCryptos = useMemo(() => {
@@ -87,6 +89,7 @@ export function Screener({ className }: ScreenerProps) {
         const price = parseFloat(crypto.currentPrice);
         const ma20 = parseFloat(crypto.ma20 || '0');
         const ma50 = parseFloat(crypto.ma50 || '0');
+        const ma200 = parseFloat(crypto.ma200 || '0');
         
         switch (emaFilter) {
           case 'above_20':
@@ -97,10 +100,14 @@ export function Screener({ className }: ScreenerProps) {
             return price > ma50;
           case 'below_50':
             return price < ma50;
-          case 'above_both':
-            return price > ma20 && price > ma50;
-          case 'below_both':
-            return price < ma20 && price < ma50;
+          case 'above_200':
+            return price > ma200;
+          case 'below_200':
+            return price < ma200;
+          case 'above_all':
+            return price > ma20 && price > ma50 && price > ma200;
+          case 'below_all':
+            return price < ma20 && price < ma50 && price < ma200;
           default:
             return true;
         }
@@ -233,6 +240,10 @@ export function Screener({ className }: ScreenerProps) {
         case 'ma50':
           aValue = parseFloat(a.ma50 || '0');
           bValue = parseFloat(b.ma50 || '0');
+          break;
+        case 'ma200':
+          aValue = parseFloat(a.ma200 || '0');
+          bValue = parseFloat(b.ma200 || '0');
           break;
         case 'ema_distance':
           // Distance from 20-day EMA (percentage)
@@ -413,6 +424,7 @@ export function Screener({ className }: ScreenerProps) {
                         <SelectItem value="macd">MACD</SelectItem>
                         <SelectItem value="ma20">EMA 20</SelectItem>
                         <SelectItem value="ma50">EMA 50</SelectItem>
+                        <SelectItem value="ma200">EMA 200</SelectItem>
                         <SelectItem value="ema_distance">EMA Distance</SelectItem>
                       </>
                     )}
@@ -470,8 +482,10 @@ export function Screener({ className }: ScreenerProps) {
                     <SelectItem value="below_20">Below EMA 20</SelectItem>
                     <SelectItem value="above_50">Above EMA 50</SelectItem>
                     <SelectItem value="below_50">Below EMA 50</SelectItem>
-                    <SelectItem value="above_both">Above Both EMAs</SelectItem>
-                    <SelectItem value="below_both">Below Both EMAs</SelectItem>
+                    <SelectItem value="above_200">Above EMA 200</SelectItem>
+                    <SelectItem value="below_200">Below EMA 200</SelectItem>
+                    <SelectItem value="above_all">Above All EMAs</SelectItem>
+                    <SelectItem value="below_all">Below All EMAs</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
@@ -550,7 +564,7 @@ export function Screener({ className }: ScreenerProps) {
       {/* Table Header */}
       <div className={cn(
         "grid gap-4 px-4 py-3 bg-trading-panel border-b border-trading-border text-xs font-medium text-text-secondary",
-        showTechnical ? "grid-cols-12" : "grid-cols-8"
+        showTechnical ? "grid-cols-13" : "grid-cols-8"
       )}>
         <div className="col-span-2">
           <SortButton field="symbol">Symbol</SortButton>
@@ -574,6 +588,9 @@ export function Screener({ className }: ScreenerProps) {
             </div>
             <div className="text-right">
               <SortButton field="ma20">EMA 20</SortButton>
+            </div>
+            <div className="text-right">
+              <SortButton field="ma200">EMA 200</SortButton>
             </div>
             <div className="text-right">
               <SortButton field="ema_distance">EMA Dist</SortButton>
@@ -627,7 +644,7 @@ export function Screener({ className }: ScreenerProps) {
               key={crypto.id}
               className={cn(
                 "grid gap-4 px-4 py-3 hover:bg-trading-bg/50 border-b border-trading-border/50 cursor-pointer group",
-                showTechnical ? "grid-cols-12" : "grid-cols-8"
+                showTechnical ? "grid-cols-13" : "grid-cols-8"
               )}
               onClick={() => setSelectedSymbol(crypto.symbol)}
             >
@@ -670,6 +687,10 @@ export function Screener({ className }: ScreenerProps) {
                     ${parseFloat(crypto.ma20 || '0').toFixed(2)}
                   </div>
 
+                  <div className="text-right font-mono text-sm text-text-secondary">
+                    ${parseFloat(crypto.ma200 || '0').toFixed(2)}
+                  </div>
+
                   <div className={cn(
                     "text-right font-mono text-sm",
                     (() => {
@@ -710,6 +731,7 @@ export function Screener({ className }: ScreenerProps) {
                       ? "text-yellow-500 hover:text-yellow-400" 
                       : "text-text-muted hover:text-yellow-500"
                   )}
+                  data-testid={`button-watchlist-${crypto.symbol}`}
                 >
                   <Star className={cn("w-4 h-4", inWatchlist && "fill-current")} />
                 </button>
@@ -719,8 +741,10 @@ export function Screener({ className }: ScreenerProps) {
                   onClick={(e) => {
                     e.stopPropagation();
                     setSelectedSymbol(crypto.symbol);
+                    navigate('/trading');
                   }}
                   className="opacity-0 group-hover:opacity-100 transition-opacity bg-trading-buy border-trading-buy hover:bg-trading-buy/90 text-white text-xs"
+                  data-testid={`button-trade-${crypto.symbol}`}
                 >
                   Trade
                 </Button>

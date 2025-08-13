@@ -25,6 +25,7 @@ export const cryptocurrencies = pgTable("cryptocurrencies", {
   macdSignal: decimal("macd_signal", { precision: 10, scale: 6 }),
   ma20: decimal("ma_20", { precision: 20, scale: 8 }),
   ma50: decimal("ma_50", { precision: 20, scale: 8 }),
+  ma200: decimal("ma_200", { precision: 20, scale: 8 }),
   bollingerUpper: decimal("bollinger_upper", { precision: 20, scale: 8 }),
   bollingerLower: decimal("bollinger_lower", { precision: 20, scale: 8 }),
   updatedAt: timestamp("updated_at").defaultNow(),

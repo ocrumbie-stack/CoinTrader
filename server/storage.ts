@@ -185,6 +185,7 @@ export class MemStorage implements IStorage {
         macdSignal: technicalData.macdSignal.toString(),
         ma20: technicalData.ma20.toString(),
         ma50: technicalData.ma50.toString(),
+        ma200: technicalData.ma200.toString(),
         bollingerUpper: technicalData.bollingerUpper.toString(),
         bollingerLower: technicalData.bollingerLower.toString(),
         volume24h: crypto.volume24h || '0',

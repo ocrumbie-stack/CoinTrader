@@ -14,6 +14,7 @@ export interface TechnicalIndicators {
   macdSignal: number;
   ma20: number;
   ma50: number;
+  ma200: number;
   bollingerUpper: number;
   bollingerLower: number;
 }
@@ -95,7 +96,7 @@ export function calculateBollingerBands(prices: number[], period: number = 20, s
 }
 
 // Generate simulated price history for technical indicators
-export function generatePriceHistory(currentPrice: number, days: number = 50): number[] {
+export function generatePriceHistory(currentPrice: number, days: number = 250): number[] {
   const prices = [];
   let price = currentPrice;
   
@@ -111,13 +112,14 @@ export function generatePriceHistory(currentPrice: number, days: number = 50): n
 
 // Calculate all technical indicators for a cryptocurrency
 export function calculateTechnicalIndicators(currentPrice: number): TechnicalIndicators {
-  // Generate simulated price history
-  const priceHistory = generatePriceHistory(currentPrice, 50);
+  // Generate simulated price history with enough data for 200-period moving average
+  const priceHistory = generatePriceHistory(currentPrice, 250);
   
   const rsi = calculateRSI(priceHistory);
   const { macd, signal } = calculateMACD(priceHistory);
   const ma20 = calculateSMA(priceHistory, 20);
   const ma50 = calculateSMA(priceHistory, 50);
+  const ma200 = calculateSMA(priceHistory, 200);
   const { upper: bollingerUpper, lower: bollingerLower } = calculateBollingerBands(priceHistory);
   
   return {
@@ -126,6 +128,7 @@ export function calculateTechnicalIndicators(currentPrice: number): TechnicalInd
     macdSignal: Math.round(signal * 1000000) / 1000000,
     ma20: Math.round(ma20 * 100) / 100,
     ma50: Math.round(ma50 * 100) / 100,
+    ma200: Math.round(ma200 * 100) / 100,
     bollingerUpper: Math.round(bollingerUpper * 100) / 100,
     bollingerLower: Math.round(bollingerLower * 100) / 100,
   };
