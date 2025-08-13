@@ -1,10 +1,19 @@
+import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useTrading } from '@/contexts/trading-context';
 import { Button } from '@/components/ui/button';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
+import { Input } from '@/components/ui/input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { z } from 'zod';
 import { cn } from '@/lib/utils';
 
-import { Bot, Play, Pause, Trash2, TrendingUp, Activity } from 'lucide-react';
+import { Bot, Play, Pause, Trash2, Plus, TrendingUp, Activity } from 'lucide-react';
 
 interface TradingBot {
   id: string;
@@ -24,6 +33,19 @@ interface TradingBot {
   updatedAt: string;
 }
 
+const createBotSchema = z.object({
+  name: z.string().min(1, 'Name is required'),
+  type: z.enum(['grid', 'dca', 'momentum', 'rsi', 'macd', 'ema']),
+  rsiLower: z.number().min(1).max(100).optional(),
+  rsiUpper: z.number().min(1).max(100).optional(),
+  dcaInterval: z.number().min(1).optional(),
+  fastEma: z.number().min(1).max(200).optional(),
+  slowEma: z.number().min(1).max(200).optional(),
+  longEma: z.number().min(1).max(200).optional(),
+});
+
+type CreateBotForm = z.infer<typeof createBotSchema>;
+
 interface BotsPanelProps {
   className?: string;
 }
@@ -38,12 +60,84 @@ const BOT_TYPES = {
 };
 
 export function BotsPanel({ className }: BotsPanelProps) {
+  const [createDialogOpen, setCreateDialogOpen] = useState(false);
   const userId = 'demo-user-123'; // Demo user
   const queryClient = useQueryClient();
+  const { selectedSymbol, cryptocurrencies } = useTrading();
 
   const { data: bots = [], isLoading } = useQuery({
     queryKey: ['/api/bots', userId],
     queryFn: () => fetch(`/api/bots/${userId}`).then(res => res.json()) as Promise<TradingBot[]>
+  });
+
+  const form = useForm<CreateBotForm>({
+    resolver: zodResolver(createBotSchema),
+    defaultValues: {
+      name: '',
+      type: 'ema',
+      rsiLower: 30,
+      rsiUpper: 70,
+      dcaInterval: 60,
+      fastEma: 12,
+      slowEma: 26,
+      longEma: 50
+    }
+  });
+
+  const createBotMutation = useMutation({
+    mutationFn: async (data: CreateBotForm) => {
+      const response = await fetch('/api/bots', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          userId,
+          name: data.name,
+          type: data.type,
+          symbol: selectedSymbol,
+          isActive: false,
+          config: {
+            baseAmount: '100',
+            rsiLower: data.rsiLower,
+            rsiUpper: data.rsiUpper,
+            dcaAmount: '50',
+            dcaInterval: data.dcaInterval,
+            fastEma: data.fastEma,
+            slowEma: data.slowEma,
+            longEma: data.longEma
+          },
+          stats: {
+            ordersExecuted: 0,
+            totalVolume: '0',
+            totalProfit: '0',
+            winRate: 0
+          }
+        })
+      });
+      
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.message || 'Failed to create bot');
+      }
+      
+      return await response.json();
+    },
+    onSuccess: (data) => {
+      queryClient.invalidateQueries({ queryKey: ['/api/bots', userId] });
+      setCreateDialogOpen(false);
+      form.reset();
+      
+      // Show success notification
+      const toast = document.createElement('div');
+      toast.className = 'fixed top-4 right-4 bg-profit text-white px-4 py-2 rounded-lg shadow-lg z-50 text-sm font-medium';
+      toast.textContent = `${data.name} bot created successfully!`;
+      document.body.appendChild(toast);
+      
+      setTimeout(() => {
+        toast.remove();
+      }, 3000);
+    }
   });
 
   const startBotMutation = useMutation({
@@ -110,17 +204,217 @@ export function BotsPanel({ className }: BotsPanelProps) {
     );
   }
 
+  const onSubmit = (data: CreateBotForm) => {
+    createBotMutation.mutate(data);
+  };
+
   return (
     <div className={cn("p-4 space-y-4 overflow-y-auto", className)}>
       <div className="flex items-center justify-between">
-        <h2 className="text-lg font-semibold text-text-primary">Active Bots</h2>
-        <div className="text-sm text-text-secondary">
-          {bots.filter(bot => bot.isActive).length} of {bots.length} running
-        </div>
+        <h2 className="text-lg font-semibold text-text-primary">Trading Bots</h2>
+        <Dialog open={createDialogOpen} onOpenChange={setCreateDialogOpen}>
+          <DialogTrigger asChild>
+            <Button size="sm" className="bg-trading-buy hover:bg-trading-buy/90">
+              <Plus className="w-4 h-4 mr-1" />
+              Create Bot
+            </Button>
+          </DialogTrigger>
+          <DialogContent className="bg-trading-panel border-trading-border max-w-md">
+            <DialogHeader>
+              <DialogTitle>Create Trading Bot</DialogTitle>
+            </DialogHeader>
+            <Form {...form}>
+              <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+                <FormField
+                  control={form.control}
+                  name="name"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Bot Name</FormLabel>
+                      <FormControl>
+                        <Input 
+                          placeholder="My Trading Bot" 
+                          className="bg-trading-bg border-trading-border"
+                          {...field} 
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={form.control}
+                  name="type"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Bot Type</FormLabel>
+                      <Select onValueChange={field.onChange} defaultValue={field.value}>
+                        <FormControl>
+                          <SelectTrigger className="bg-trading-bg border-trading-border">
+                            <SelectValue placeholder="Select bot type" />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent className="bg-trading-panel border-trading-border">
+                          <SelectItem value="ema">EMA Bot - Buy when Fast EMA crosses above Slow EMA with both above Long EMA</SelectItem>
+                          <SelectItem value="grid">Grid Bot - Buy low, sell high within price range</SelectItem>
+                          <SelectItem value="dca">DCA Bot - Dollar-cost averaging at regular intervals</SelectItem>
+                          <SelectItem value="rsi">RSI Bot - Trade based on RSI overbought/oversold</SelectItem>
+                          <SelectItem value="macd">MACD Bot - Trade on MACD crossover signals</SelectItem>
+                          <SelectItem value="momentum">Momentum Bot - Follow price momentum using MACD</SelectItem>
+                        </SelectContent>
+                      </Select>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                {form.watch('type') === 'ema' && (
+                  <>
+                    <FormField
+                      control={form.control}
+                      name="fastEma"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Fast EMA Period</FormLabel>
+                          <FormControl>
+                            <Input 
+                              type="number"
+                              className="bg-trading-bg border-trading-border"
+                              {...field}
+                              onChange={(e) => field.onChange(parseInt(e.target.value))}
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={form.control}
+                      name="slowEma"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Slow EMA Period</FormLabel>
+                          <FormControl>
+                            <Input 
+                              type="number"
+                              className="bg-trading-bg border-trading-border"
+                              {...field}
+                              onChange={(e) => field.onChange(parseInt(e.target.value))}
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={form.control}
+                      name="longEma"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Long EMA Period</FormLabel>
+                          <FormControl>
+                            <Input 
+                              type="number"
+                              className="bg-trading-bg border-trading-border"
+                              {...field}
+                              onChange={(e) => field.onChange(parseInt(e.target.value))}
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </>
+                )}
+
+                {form.watch('type') === 'rsi' && (
+                  <>
+                    <FormField
+                      control={form.control}
+                      name="rsiLower"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>RSI Lower Bound (Oversold)</FormLabel>
+                          <FormControl>
+                            <Input 
+                              type="number"
+                              className="bg-trading-bg border-trading-border"
+                              {...field}
+                              onChange={(e) => field.onChange(parseInt(e.target.value))}
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={form.control}
+                      name="rsiUpper"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>RSI Upper Bound (Overbought)</FormLabel>
+                          <FormControl>
+                            <Input 
+                              type="number"
+                              className="bg-trading-bg border-trading-border"
+                              {...field}
+                              onChange={(e) => field.onChange(parseInt(e.target.value))}
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </>
+                )}
+
+                {form.watch('type') === 'dca' && (
+                  <FormField
+                    control={form.control}
+                    name="dcaInterval"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>DCA Interval (minutes)</FormLabel>
+                        <FormControl>
+                          <Input 
+                            type="number"
+                            className="bg-trading-bg border-trading-border"
+                            {...field}
+                            onChange={(e) => field.onChange(parseInt(e.target.value))}
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                )}
+
+                <div className="flex justify-end space-x-2 pt-4">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => setCreateDialogOpen(false)}
+                    className="border-trading-border hover:bg-trading-bg"
+                  >
+                    Cancel
+                  </Button>
+                  <Button 
+                    type="submit"
+                    disabled={createBotMutation.isPending}
+                    className="bg-trading-buy hover:bg-trading-buy/90"
+                  >
+                    {createBotMutation.isPending ? 'Creating...' : 'Create Bot'}
+                  </Button>
+                </div>
+              </form>
+            </Form>
+          </DialogContent>
+        </Dialog>
       </div>
 
-      <div className="text-sm text-text-secondary bg-trading-bg/50 p-3 rounded-lg">
-        <p>💡 <strong>Tip:</strong> Create new bots directly from the trading form by selecting "Bot" as your order type. Bots automatically use your current trading settings.</p>
+      <div className="text-sm text-text-secondary">
+        {bots.filter(bot => bot.isActive).length} of {bots.length} bots running
       </div>
 
       {bots.length === 0 ? (

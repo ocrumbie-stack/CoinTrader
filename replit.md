@@ -47,7 +47,7 @@ Preferred communication style: Simple, everyday language.
   - **Seamless Integration**: Bots are selectable as an order type alongside Market, Limit, and Stop orders
   - **Smart Configuration**: Bot creation automatically inherits trading pair and amount from main form
   - **Streamlined Workflow**: No separate trading pair or amount fields needed in bot creation dialog
-  - **Centralized Management**: Dedicated Bots page focuses solely on monitoring and controlling existing bots
+
   - Grid Bot: Buy low, sell high within price ranges
   - DCA Bot: Dollar-cost averaging at regular intervals
   - RSI Bot: Trade based on RSI overbought/oversold levels
@@ -69,7 +69,7 @@ Preferred communication style: Simple, everyday language.
 - **Implemented Trading Context**: Created centralized state management using React Context to replace individual hook instances
 - **Enhanced User Experience**: Cryptocurrency selection now instantly updates across trading form, charts, and bot integration
 - **Improved State Synchronization**: All trading components now share unified state preventing conflicts between multiple hook instances
-- **Streamlined Bot Management**: Removed bot creation from dedicated Bots tab to enforce use of trading form integration; Bots page now focuses on monitoring and control only
+
 
 # External Dependencies
 
