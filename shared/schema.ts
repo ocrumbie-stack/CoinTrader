@@ -35,14 +35,15 @@ export const orders = pgTable("orders", {
   userId: varchar("user_id").notNull().references(() => users.id),
   symbol: text("symbol").notNull(),
   side: text("side").notNull(), // 'buy' | 'sell'
-  type: text("type").notNull(), // 'market' | 'limit' | 'stop'
+  type: text("type").notNull(), // 'market' | 'limit' | 'bot'
   amount: decimal("amount", { precision: 20, scale: 8 }).notNull(),
   price: decimal("price", { precision: 20, scale: 8 }),
-  status: text("status").notNull().default("open"), // 'open' | 'filled' | 'cancelled' | 'partial'
+  status: text("status").notNull().default("open"), // 'open' | 'filled' | 'cancelled' | 'partial' | 'active'
   filledAmount: decimal("filled_amount", { precision: 20, scale: 8 }).default("0"),
   total: decimal("total", { precision: 20, scale: 8 }),
   takeProfit: jsonb("take_profit"), // { price: string, type: 'price' | 'percentage' }
   stopLoss: jsonb("stop_loss"), // { price: string, type: 'price' | 'percentage', trailing?: { percentage: string } }
+  botId: varchar("bot_id"), // Reference to trading bot if this is a bot order
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });

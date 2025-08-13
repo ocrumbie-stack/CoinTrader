@@ -6,6 +6,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTrading } from '@/contexts/trading-context';
 import { useWebSocket } from '@/hooks/use-websocket';
+import { toast } from '@/hooks/use-toast';
 import { apiRequest } from '@/lib/queryClient';
 import { cn } from '@/lib/utils';
 
@@ -66,6 +67,50 @@ export function TradingForm({ className }: TradingFormProps) {
     queryFn: () => fetch(`/api/bots/${userId}`).then(res => res.json()) as Promise<TradingBot[]>
   });
 
+  // Execute bot mutation - creates continuous order
+  const executeBotMutation = useMutation({
+    mutationFn: async (botId: string) => {
+      const { tpPrice, slPrice } = calculateTpSlPrices();
+      
+      const response = await apiRequest('POST', `/api/bots/${botId}/execute`, {
+        userId,
+        symbol: selectedSymbol,
+        takeProfit: enableTakeProfit ? {
+          price: tpPrice,
+          type: takeProfitType
+        } : undefined,
+        stopLoss: enableStopLoss ? {
+          price: slPrice,
+          type: stopLossType,
+          trailing: stopLossType === 'trailing' ? {
+            percentage: trailingStopPercentage
+          } : undefined
+        } : undefined
+      });
+      return response.json();
+    },
+    onSuccess: () => {
+      toast({
+        title: "Bot Started",
+        description: "Bot is now running continuously",
+      });
+      
+      // Invalidate queries to refresh orders and bot status
+      queryClient.invalidateQueries({ queryKey: ['/api/orders'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/bots'] });
+      
+      // Reset form
+      setSelectedBotId('');
+      setEnableTakeProfit(false);
+      setEnableStopLoss(false);
+      setTakeProfitPrice('');
+      setTakeProfitPercentage('');
+      setStopLossPrice('');
+      setStopLossPercentage('');
+      setTrailingStopPercentage('');
+    }
+  });
+
   // Calculate total when amount changes (for market orders)
   const handleAmountChange = (value: string) => {
     setAmount(value);
@@ -96,43 +141,7 @@ export function TradingForm({ className }: TradingFormProps) {
     }
   };
 
-  // Execute bot mutation
-  const executeBotMutation = useMutation({
-    mutationFn: async (botId: string) => {
-      const response = await fetch(`/api/bots/${botId}/start`, { 
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          symbol: selectedSymbol,
-          amount: amount || '10'
-        })
-      });
-      if (!response.ok) throw new Error('Failed to start bot');
-      return response.json();
-    },
-    onSuccess: (data) => {
-      queryClient.invalidateQueries({ queryKey: ['/api/bots', userId] });
-      
-      // Show success notification
-      const toast = document.createElement('div');
-      toast.className = 'fixed top-4 right-4 bg-profit text-white px-4 py-2 rounded-lg shadow-lg z-50 text-sm font-medium';
-      toast.textContent = `Bot started successfully!`;
-      document.body.appendChild(toast);
-      
-      setTimeout(() => {
-        toast.remove();
-      }, 3000);
-      
-      // Reset form
-      setAmount('');
-      setPrice('');
-      setTotal('');
-      setSelectedBotId('');
-      setOrderType('market');
-    }
-  });
+
 
   // Calculate TP/SL prices based on percentage
   const calculateTpSlPrices = () => {

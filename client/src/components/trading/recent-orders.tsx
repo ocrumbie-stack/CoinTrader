@@ -1,5 +1,9 @@
-import { useTrading } from '@/hooks/use-trading';
+import { useTrading } from '@/contexts/trading-context';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { apiRequest } from '@/lib/queryClient';
+import { toast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
+import { Button } from '@/components/ui/button';
 
 interface RecentOrdersProps {
   className?: string;
@@ -7,6 +11,33 @@ interface RecentOrdersProps {
 
 export function RecentOrders({ className }: RecentOrdersProps) {
   const { orders } = useTrading();
+  const queryClient = useQueryClient();
+  const userId = 'demo-user-123';
+
+  // Cancel order mutation (including active bot orders)
+  const cancelOrderMutation = useMutation({
+    mutationFn: async (orderId: string) => {
+      const response = await apiRequest('POST', `/api/orders/${orderId}/cancel`, {
+        userId
+      });
+      return response.json();
+    },
+    onSuccess: () => {
+      toast({
+        title: "Order cancelled",
+        description: "Order has been cancelled successfully.",
+      });
+      queryClient.invalidateQueries({ queryKey: ['/api/orders'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/bots'] });
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Failed to cancel order.",
+        variant: "destructive",
+      });
+    },
+  });
 
   const formatAmount = (amount: string) => {
     return parseFloat(amount).toFixed(4);
@@ -34,9 +65,18 @@ export function RecentOrders({ className }: RecentOrdersProps) {
         return 'text-text-muted';
       case 'partial':
         return 'text-yellow-500';
+      case 'active':
+        return 'text-blue-400';
       default:
         return 'text-text-secondary';
     }
+  };
+
+  const getOrderTypeDisplay = (order: any) => {
+    if (order.type === 'bot') {
+      return order.status === 'active' ? 'Bot Running' : 'Bot';
+    }
+    return order.type;
   };
 
   return (
@@ -66,19 +106,42 @@ export function RecentOrders({ className }: RecentOrdersProps) {
                 )}>
                   {order.side}
                 </span>
-                <span className={cn("text-xs capitalize", getStatusColor(order.status))}>
-                  {order.status}
-                </span>
+                <div className="flex items-center space-x-2">
+                  <span className={cn("text-xs capitalize", getStatusColor(order.status))}>
+                    {order.status}
+                  </span>
+                  {order.status === 'active' && order.type === 'bot' && (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => cancelOrderMutation.mutate(order.id)}
+                      disabled={cancelOrderMutation.isPending}
+                      className="h-5 px-2 text-xs bg-loss/20 border-loss/30 text-loss hover:bg-loss/30"
+                    >
+                      Stop
+                    </Button>
+                  )}
+                </div>
               </div>
               <div className="flex justify-between text-xs">
                 <span className="text-text-secondary">{order.symbol}</span>
-                <span className="font-mono">{formatAmount(order.amount)}</span>
+                <span className="text-text-primary">{order.type === 'bot' && order.status === 'active' ? 'Dynamic' : formatAmount(order.amount)}</span>
+              </div>
+              <div className="flex justify-between text-xs mt-1">
+                <span className="text-text-secondary capitalize">{getOrderTypeDisplay(order)}</span>
+                <span className="text-text-primary">{order.type === 'bot' && order.status === 'active' ? 'Auto' : `$${formatPrice(order.price || '0')}`}</span>
               </div>
               <div className="flex justify-between text-xs mt-1">
                 <span className="text-text-secondary">
-                  @{formatPrice(order.price)}
+                  {order.type === 'bot' && order.status === 'active' ? 'Status' : 'Total'}
                 </span>
-                <span className="font-mono">{formatTotal(order.total)}</span>
+                <span className="text-text-primary">
+                  {order.type === 'bot' && order.status === 'active' ? (
+                    <span className="text-blue-400 animate-pulse">● Running</span>
+                  ) : (
+                    formatTotal(order.total || '0')
+                  )}
+                </span>
               </div>
             </div>
           ))}

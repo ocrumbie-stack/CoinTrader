@@ -31,7 +31,7 @@ export interface IStorage {
   updateCryptocurrency(crypto: InsertCryptocurrency): Promise<void>;
 
   // Order methods
-  createOrder(order: InsertOrder): Promise<Order>;
+  createOrder(order: InsertOrder & { botId?: string }): Promise<Order>;
   getOrdersByUser(userId: string): Promise<Order[]>;
   getOpenOrders(): Promise<Order[]>;
   updateOrderStatus(orderId: string, status: string, filledAmount?: string): Promise<void>;
@@ -265,11 +265,12 @@ export class MemStorage implements IStorage {
   }
 
   // Order methods
-  async createOrder(order: InsertOrder): Promise<Order> {
+  async createOrder(order: InsertOrder & { botId?: string }): Promise<Order> {
     const id = randomUUID();
     const newOrder: Order = {
       ...order,
       id,
+      botId: order.botId || null,
       status: 'open',
       filledAmount: '0',
       price: order.price || null,

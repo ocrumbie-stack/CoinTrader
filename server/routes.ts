@@ -169,7 +169,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/orders", async (req, res) => {
     try {
       const orderData = insertOrderSchema.parse(req.body);
-      const order = await storage.createOrder(orderData);
+      const order = await storage.createOrder({
+        ...orderData,
+        botId: req.body.botId || undefined
+      });
       
       // Simulate order execution for market orders
       if (order.type === 'market') {
@@ -309,21 +312,62 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/bots/:botId/start", async (req, res) => {
+  // Execute bot - creates continuous order
+  app.post("/api/bots/:botId/execute", async (req, res) => {
     try {
-      await botEngine.startBot(req.params.botId);
-      res.json({ message: "Bot started successfully" });
+      const botId = req.params.botId;
+      const { userId, symbol, takeProfit, stopLoss } = req.body;
+      
+      // Create an active bot order that represents the running bot
+      const botOrder = await storage.createOrder({
+        userId,
+        symbol,
+        side: 'buy', // Default side for display
+        type: 'bot',
+        amount: '0', // Amount will be dynamic
+        status: 'active',
+        takeProfit,
+        stopLoss,
+        botId
+      });
+      
+      // Start the bot execution
+      await botEngine.startBot(botId);
+      
+      res.json({ 
+        message: "Bot execution started",
+        order: botOrder 
+      });
     } catch (error) {
-      res.status(400).json({ message: "Failed to start bot" });
+      res.status(400).json({ message: "Failed to start bot execution" });
     }
   });
 
-  app.post("/api/bots/:botId/stop", async (req, res) => {
+  // Stop bot execution
+  app.post("/api/orders/:orderId/cancel", async (req, res) => {
     try {
-      await botEngine.stopBot(req.params.botId);
-      res.json({ message: "Bot stopped successfully" });
+      const orderId = req.params.orderId;
+      const { userId } = req.body;
+      
+      // Get the order to find the associated bot
+      const orders = await storage.getOrdersByUser(userId);
+      const order = orders.find(o => o.id === orderId);
+      
+      if (order && order.botId && order.status === 'active') {
+        // Stop the bot
+        await botEngine.stopBot(order.botId);
+        
+        // Update order status to cancelled
+        await storage.updateOrderStatus(orderId, 'cancelled');
+        
+        res.json({ message: "Bot execution stopped" });
+      } else {
+        // Regular order cancellation
+        await storage.updateOrderStatus(orderId, 'cancelled');
+        res.json({ message: "Order cancelled" });
+      }
     } catch (error) {
-      res.status(400).json({ message: "Failed to stop bot" });
+      res.status(400).json({ message: "Failed to cancel order" });
     }
   });
 

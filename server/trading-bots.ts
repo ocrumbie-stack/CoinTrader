@@ -144,6 +144,8 @@ export class TradingBotEngine {
     storageBots.forEach(bot => {
       this.bots.set(bot.id, {
         ...bot,
+        type: bot.type as TradingBot['type'],
+        isActive: bot.isActive || false,
         config: bot.config as BotConfig,
         stats: bot.stats as BotStats
       });
@@ -307,7 +309,8 @@ export class TradingBotEngine {
         type: 'market',
         amount,
         price: price.toString(),
-        total: (parseFloat(amount) * price).toString()
+        total: (parseFloat(amount) * price).toString(),
+        botId: bot.id
       });
 
       // Update bot stats
@@ -334,7 +337,8 @@ export class TradingBotEngine {
         type: 'market',
         amount,
         price: price.toString(),
-        total: (parseFloat(amount) * price).toString()
+        total: (parseFloat(amount) * price).toString(),
+        botId: bot.id
       });
 
       // Update bot stats
