@@ -19,10 +19,31 @@ export function ChartPanel({ className }: ChartPanelProps) {
   const currentCrypto = getCurrentCrypto();
   const priceUpdate = priceUpdates.find(p => p.symbol === selectedSymbol);
   
-  // Fetch candlestick data
+  // Fetch candlestick data with custom query function
   const { data: candlestickData = [], isLoading, error } = useQuery<CandlestickData[]>({
-    queryKey: [`/api/candlestick/${selectedSymbol}`],
+    queryKey: ['candlestick', selectedSymbol],
+    queryFn: async () => {
+      const response = await fetch(`/api/candlestick/${selectedSymbol}`, {
+        headers: {
+          'Accept': 'application/json',
+          'Content-Type': 'application/json'
+        }
+      });
+      
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+      }
+      
+      const contentType = response.headers.get('content-type');
+      if (!contentType || !contentType.includes('application/json')) {
+        const text = await response.text();
+        throw new Error(`Expected JSON but received ${contentType}. Response: ${text.slice(0, 100)}...`);
+      }
+      
+      return response.json();
+    },
     enabled: !!selectedSymbol,
+    retry: 1,
   });
 
   // Convert candlestick data for chart
@@ -42,8 +63,9 @@ export function ChartPanel({ className }: ChartPanelProps) {
   // Debug logging
   console.log('Chart debug:', {
     selectedSymbol,
+    url: `/api/candlestick/${selectedSymbol}`,
     isLoading,
-    error,
+    error: error ? { message: error.message, name: error.name } : null,
     candlestickDataLength: candlestickData.length,
     chartDataLength: chartData.length,
     sampleData: chartData.slice(0, 2)
