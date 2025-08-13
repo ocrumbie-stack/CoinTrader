@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { TrendingUp, BarChart3 } from 'lucide-react';
-import { LineChart, Line, XAxis, YAxis, ResponsiveContainer, Tooltip } from 'recharts';
+import { ComposedChart, Bar, Line, XAxis, YAxis, ResponsiveContainer, Tooltip, Cell } from 'recharts';
 import { useTrading } from '@/contexts/trading-context';
 import { useWebSocket } from '@/hooks/use-websocket';
 import type { CandlestickData } from '@shared/schema';
@@ -30,18 +30,32 @@ export function ChartPanel({ className }: ChartPanelProps) {
   });
 
   // Convert candlestick data for chart
-  const chartData = candlestickData.map(candle => ({
-    time: new Date(candle.timestamp).toLocaleTimeString('en-US', { 
-      hour: '2-digit', 
-      minute: '2-digit' 
-    }),
-    timestamp: candle.timestamp,
-    price: parseFloat(candle.close),
-    open: parseFloat(candle.open),
-    high: parseFloat(candle.high),
-    low: parseFloat(candle.low),
-    volume: parseFloat(candle.volume),
-  }));
+  const chartData = candlestickData.map(candle => {
+    const open = parseFloat(candle.open);
+    const close = parseFloat(candle.close);
+    const high = parseFloat(candle.high);
+    const low = parseFloat(candle.low);
+    const isGreen = close >= open;
+    
+    return {
+      time: new Date(candle.timestamp).toLocaleTimeString('en-US', { 
+        hour: '2-digit', 
+        minute: '2-digit' 
+      }),
+      timestamp: candle.timestamp,
+      open,
+      high,
+      low,
+      close,
+      volume: parseFloat(candle.volume),
+      // For candlestick representation using bars
+      bodyHeight: Math.abs(close - open),
+      bodyBase: Math.min(open, close),
+      upperWick: high - Math.max(open, close),
+      lowerWick: Math.min(open, close) - low,
+      isGreen,
+    };
+  });
 
   // Debug logging
   if (error) {
@@ -185,12 +199,13 @@ export function ChartPanel({ className }: ChartPanelProps) {
           </div>
         ) : chartData.length > 0 ? (
           <ResponsiveContainer width="100%" height="100%">
-            <LineChart data={chartData} margin={{ top: 20, right: 30, left: 20, bottom: 20 }}>
+            <ComposedChart data={chartData} margin={{ top: 20, right: 30, left: 20, bottom: 20 }}>
               <XAxis 
                 dataKey="time" 
                 axisLine={false}
                 tickLine={false}
                 tick={{ fontSize: 12, fill: '#9ca3af' }}
+                interval="preserveStartEnd"
               />
               <YAxis 
                 domain={['dataMin - 50', 'dataMax + 50']}
@@ -207,17 +222,60 @@ export function ChartPanel({ className }: ChartPanelProps) {
                   color: '#ffffff'
                 }}
                 labelFormatter={(label) => `Time: ${label}`}
-                formatter={(value: number) => [`$${value.toLocaleString()}`, 'Price']}
+                formatter={(value: number, name: string, props: any) => {
+                  const payload = props.payload;
+                  if (name === 'bodyHeight') {
+                    return [
+                      [
+                        `Open: $${payload.open.toFixed(2)}`,
+                        `High: $${payload.high.toFixed(2)}`,
+                        `Low: $${payload.low.toFixed(2)}`,
+                        `Close: $${payload.close.toFixed(2)}`,
+                        `Change: ${payload.isGreen ? '+' : ''}${(payload.close - payload.open).toFixed(2)}`
+                      ].join(' | '),
+                      'OHLC'
+                    ];
+                  }
+                  return [`$${value.toFixed(2)}`, name];
+                }}
+              />
+              {/* High-Low wicks */}
+              <Line 
+                type="linear" 
+                dataKey="high" 
+                stroke="#666666" 
+                strokeWidth={1}
+                dot={false}
+                connectNulls={false}
+                isAnimationActive={false}
               />
               <Line 
-                type="monotone" 
-                dataKey="price" 
-                stroke="#3b82f6" 
-                strokeWidth={2}
+                type="linear" 
+                dataKey="low" 
+                stroke="#666666" 
+                strokeWidth={1}
                 dot={false}
-                activeDot={{ r: 4, fill: '#3b82f6' }}
+                connectNulls={false}
+                isAnimationActive={false}
               />
-            </LineChart>
+              {/* Candlestick bodies */}
+              <Bar 
+                dataKey="bodyHeight" 
+                fill="#22c55e"
+                stroke="#000000"
+                strokeWidth={1}
+                isAnimationActive={false}
+                maxBarSize={8}
+              >
+                {chartData.map((entry, index) => (
+                  <Cell 
+                    key={`cell-${index}`} 
+                    fill={entry.isGreen ? '#22c55e' : '#ef4444'}
+                    stroke={entry.isGreen ? '#16a34a' : '#dc2626'}
+                  />
+                ))}
+              </Bar>
+            </ComposedChart>
           </ResponsiveContainer>
         ) : (
           <div className="absolute inset-0 flex items-center justify-center">
