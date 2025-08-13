@@ -35,8 +35,6 @@ interface TradingBot {
 const createBotSchema = z.object({
   name: z.string().min(1, 'Name is required'),
   type: z.enum(['grid', 'dca', 'momentum', 'rsi', 'macd', 'ema']),
-  symbol: z.string().min(1, 'Symbol is required'),
-  baseAmount: z.string().min(1, 'Amount is required'),
   rsiLower: z.number().min(1).max(100).optional(),
   rsiUpper: z.number().min(1).max(100).optional(),
   dcaInterval: z.number().min(1).optional(),
@@ -75,8 +73,6 @@ export function BotsPanel({ className }: BotsPanelProps) {
     defaultValues: {
       name: '',
       type: 'ema',
-      symbol: 'BTC/USDT',
-      baseAmount: '10',
       rsiLower: 30,
       rsiUpper: 70,
       dcaInterval: 60,
@@ -93,12 +89,12 @@ export function BotsPanel({ className }: BotsPanelProps) {
         userId,
         name: data.name,
         type: data.type,
-        symbol: data.symbol,
+        symbol: 'BTC/USDT', // Default trading pair for bot management panel
         config: {
-          baseAmount: data.baseAmount,
+          baseAmount: '10',
           rsiLower: data.rsiLower,
           rsiUpper: data.rsiUpper,
-          dcaAmount: data.baseAmount,
+          dcaAmount: '10',
           dcaInterval: data.dcaInterval,
           fastEma: data.fastEma,
           slowEma: data.slowEma,
@@ -212,43 +208,7 @@ export function BotsPanel({ className }: BotsPanelProps) {
                   )}
                 />
 
-                <FormField
-                  control={form.control}
-                  name="symbol"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Trading Pair</FormLabel>
-                      <Select onValueChange={field.onChange} defaultValue={field.value}>
-                        <FormControl>
-                          <SelectTrigger className="bg-trading-bg border-trading-border">
-                            <SelectValue />
-                          </SelectTrigger>
-                        </FormControl>
-                        <SelectContent>
-                          <SelectItem value="BTC/USDT">BTC/USDT</SelectItem>
-                          <SelectItem value="ETH/USDT">ETH/USDT</SelectItem>
-                          <SelectItem value="SOL/USDT">SOL/USDT</SelectItem>
-                          <SelectItem value="ADA/USDT">ADA/USDT</SelectItem>
-                        </SelectContent>
-                      </Select>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
 
-                <FormField
-                  control={form.control}
-                  name="baseAmount"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Trade Amount (USDT)</FormLabel>
-                      <FormControl>
-                        <Input {...field} className="bg-trading-bg border-trading-border" placeholder="10" />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
 
                 {form.watch('type') === 'rsi' && (
                   <>
