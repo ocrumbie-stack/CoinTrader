@@ -1,7 +1,7 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { TrendingUp, BarChart3 } from 'lucide-react';
-import { createChart, ColorType, IChartApi, ISeriesApi, CandlestickSeriesOptions } from 'lightweight-charts';
+import { ComposedChart, Bar, Line, XAxis, YAxis, ResponsiveContainer, Tooltip, Cell } from 'recharts';
 import { useTrading } from '@/contexts/trading-context';
 import { useWebSocket } from '@/hooks/use-websocket';
 import type { CandlestickData } from '@shared/schema';
@@ -15,9 +15,6 @@ export function ChartPanel({ className }: ChartPanelProps) {
   const [timeframe, setTimeframe] = useState('1m');
   const { selectedSymbol, getCurrentCrypto } = useTrading();
   const { priceUpdates } = useWebSocket();
-  const chartContainerRef = useRef<HTMLDivElement>(null);
-  const chartRef = useRef<IChartApi | null>(null);
-  const candlestickSeriesRef = useRef<any>(null);
   
   const currentCrypto = getCurrentCrypto();
   const priceUpdate = priceUpdates.find(p => p.symbol === selectedSymbol);
@@ -32,82 +29,39 @@ export function ChartPanel({ className }: ChartPanelProps) {
     refetchInterval: 30000, // Refresh every 30 seconds
   });
 
-  // Convert candlestick data for TradingView area chart format (close price)
-  const chartData = candlestickData.map(candle => ({
-    time: Math.floor(candle.timestamp / 1000) as any, // TradingView expects seconds
-    value: parseFloat(candle.close), // Use close price for area chart
-  }));
-
-  // Initialize TradingView chart
-  useEffect(() => {
-    if (!chartContainerRef.current) {
-      console.log('Chart container not ready');
-      return;
-    }
-
-    const containerWidth = chartContainerRef.current.clientWidth || 800;
-    const containerHeight = chartContainerRef.current.clientHeight || 400;
+  // Convert candlestick data for proper OHLC visualization using bars for bodies
+  const chartData = candlestickData.map(candle => {
+    const open = parseFloat(candle.open);
+    const close = parseFloat(candle.close);
+    const high = parseFloat(candle.high);
+    const low = parseFloat(candle.low);
+    const isGreen = close >= open;
     
-    console.log('Creating TradingView chart:', { containerWidth, containerHeight });
-
-    const chart = createChart(chartContainerRef.current, {
-      layout: {
-        background: { type: ColorType.Solid, color: 'transparent' },
-        textColor: '#9ca3af',
-      },
-      grid: {
-        vertLines: { color: '#374151' },
-        horzLines: { color: '#374151' },
-      },
-      crosshair: {
-        mode: 1,
-      },
-      rightPriceScale: {
-        borderColor: '#374151',
-      },
-      timeScale: {
-        borderColor: '#374151',
-      },
-      width: containerWidth,
-      height: containerHeight,
-    });
-
-    const candlestickSeries = chart.addAreaSeries({
-      topColor: 'rgba(34, 197, 94, 0.56)',
-      bottomColor: 'rgba(34, 197, 94, 0.04)',
-      lineColor: 'rgba(34, 197, 94, 1)',
-      lineWidth: 2,
-    });
-
-    chartRef.current = chart;
-    candlestickSeriesRef.current = candlestickSeries;
-
-    // Handle resize
-    const handleResize = () => {
-      if (chartContainerRef.current && chartRef.current) {
-        chartRef.current.applyOptions({
-          width: chartContainerRef.current.clientWidth,
-          height: chartContainerRef.current.clientHeight,
-        });
-      }
+    // Create proper candlestick body from open to close
+    const bodyBottom = Math.min(open, close);
+    const bodyTop = Math.max(open, close);
+    const bodyHeight = bodyTop - bodyBottom || 0.5; // Minimum height for doji
+    
+    return {
+      time: new Date(candle.timestamp).toLocaleTimeString('en-US', { 
+        hour: '2-digit', 
+        minute: '2-digit' 
+      }),
+      timestamp: candle.timestamp,
+      open,
+      high,
+      low,
+      close,
+      volume: parseFloat(candle.volume),
+      isGreen,
+      // For proper candlestick body rendering
+      bodyBottom,
+      bodyHeight,
+      // Wick data
+      upperWick: high - bodyTop,
+      lowerWick: bodyBottom - low,
     };
-
-    window.addEventListener('resize', handleResize);
-
-    return () => {
-      window.removeEventListener('resize', handleResize);
-      chart.remove();
-    };
-  }, []);
-
-  // Update chart data
-  useEffect(() => {
-    if (candlestickSeriesRef.current && chartData.length > 0) {
-      console.log('Setting TradingView chart data:', chartData.length, 'points');
-      candlestickSeriesRef.current.setData(chartData);
-      chartRef.current?.timeScale().fitContent();
-    }
-  }, [chartData]);
+  });
 
   // Debug logging
   useEffect(() => {
@@ -120,7 +74,7 @@ export function ChartPanel({ className }: ChartPanelProps) {
         candlestickDataLength: candlestickData.length
       });
     } else if (candlestickData.length > 0) {
-      console.log('TradingView chart loaded:', {
+      console.log('Candlestick chart loaded:', {
         selectedSymbol,
         encodedSymbol,
         candlestickDataLength: candlestickData.length,
@@ -252,11 +206,87 @@ export function ChartPanel({ className }: ChartPanelProps) {
             </div>
           </div>
         ) : chartData.length > 0 ? (
-          <div 
-            ref={chartContainerRef}
-            className="w-full h-full min-h-[400px]"
-            style={{ width: '100%', height: '100%' }}
-          />
+          <ResponsiveContainer width="100%" height="100%">
+            <ComposedChart data={chartData} margin={{ top: 20, right: 30, left: 20, bottom: 20 }}>
+              <XAxis 
+                dataKey="time" 
+                axisLine={false}
+                tickLine={false}
+                tick={{ fontSize: 12, fill: '#9ca3af' }}
+                interval="preserveStartEnd"
+              />
+              <YAxis 
+                domain={['dataMin - 10', 'dataMax + 10']}
+                axisLine={false}
+                tickLine={false}
+                tick={{ fontSize: 12, fill: '#9ca3af' }}
+                tickFormatter={(value) => `$${value.toLocaleString()}`}
+              />
+              <Tooltip
+                contentStyle={{
+                  backgroundColor: '#2d2d2d',
+                  border: '1px solid #374151',
+                  borderRadius: '8px',
+                  color: '#ffffff'
+                }}
+                labelFormatter={(label) => `Time: ${label}`}
+                content={({ active, payload, label }) => {
+                  if (active && payload && payload.length > 0) {
+                    const data = payload[0].payload;
+                    return (
+                      <div className="bg-gray-800 border border-gray-600 rounded p-3 text-white text-sm">
+                        <p className="font-medium mb-2">{`Time: ${label}`}</p>
+                        <div className="space-y-1">
+                          <p><span className="text-gray-400">Open:</span> ${data.open.toFixed(2)}</p>
+                          <p><span className="text-gray-400">High:</span> ${data.high.toFixed(2)}</p>
+                          <p><span className="text-gray-400">Low:</span> ${data.low.toFixed(2)}</p>
+                          <p><span className="text-gray-400">Close:</span> ${data.close.toFixed(2)}</p>
+                          <p className={data.isGreen ? 'text-green-400' : 'text-red-400'}>
+                            <span className="text-gray-400">Change:</span> {data.isGreen ? '+' : ''}${(data.close - data.open).toFixed(2)}
+                          </p>
+                        </div>
+                      </div>
+                    );
+                  }
+                  return null;
+                }}
+              />
+              
+              {/* Candlestick bodies as bars positioned at bodyBottom */}
+              <Bar 
+                dataKey="bodyHeight"
+                fill="#22c55e"
+                isAnimationActive={false}
+                maxBarSize={8}
+              >
+                {chartData.map((entry, index) => (
+                  <Cell 
+                    key={`cell-${index}`} 
+                    fill={entry.isGreen ? '#22c55e' : '#ef4444'}
+                  />
+                ))}
+
+              </Bar>
+              
+              {/* High/low wicks as reference lines */}
+              <Line 
+                type="linear" 
+                dataKey="high" 
+                stroke="#666666" 
+                strokeWidth={1}
+                dot={false}
+                isAnimationActive={false}
+              />
+              <Line 
+                type="linear" 
+                dataKey="low" 
+                stroke="#666666" 
+                strokeWidth={1}
+                dot={false}
+                isAnimationActive={false}
+              />
+            </ComposedChart>
+          </ResponsiveContainer>
         ) : (
           <div className="absolute inset-0 flex items-center justify-center">
             <div className="text-center">
