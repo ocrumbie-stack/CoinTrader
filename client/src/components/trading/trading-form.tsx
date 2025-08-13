@@ -102,31 +102,45 @@ export function TradingForm({ className }: TradingFormProps) {
   });
 
   const createBotMutation = useMutation({
-    mutationFn: (data: CreateBotForm) => apiRequest('/api/bots', {
-      method: 'POST',
-      body: JSON.stringify({
+    mutationFn: async (data: CreateBotForm) => {
+      console.log('Creating bot with data:', {
         userId,
         name: data.name,
         type: data.type,
         symbol: selectedSymbol,
-        config: {
-          baseAmount: amount || '10',
-          rsiLower: data.rsiLower,
-          rsiUpper: data.rsiUpper,
-          dcaAmount: amount || '10',
-          dcaInterval: data.dcaInterval,
-          fastEma: data.fastEma,
-          slowEma: data.slowEma,
-          longEma: data.longEma
-        },
-        stats: {
-          ordersExecuted: 0,
-          totalVolume: '0',
-          totalProfit: '0',
-          winRate: 0
-        }
-      })
-    }),
+        amount: amount || '10'
+      });
+      
+      const response = await apiRequest('/api/bots', {
+        method: 'POST',
+        body: JSON.stringify({
+          userId,
+          name: data.name,
+          type: data.type,
+          symbol: selectedSymbol,
+          isActive: false,
+          config: {
+            baseAmount: amount || '10',
+            rsiLower: data.rsiLower,
+            rsiUpper: data.rsiUpper,
+            dcaAmount: amount || '10',
+            dcaInterval: data.dcaInterval,
+            fastEma: data.fastEma,
+            slowEma: data.slowEma,
+            longEma: data.longEma
+          },
+          stats: {
+            ordersExecuted: 0,
+            totalVolume: '0',
+            totalProfit: '0',
+            winRate: 0
+          }
+        })
+      });
+      
+      console.log('Bot creation response:', response);
+      return response;
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/bots', userId] });
       setShowBotDialog(false);
@@ -136,6 +150,9 @@ export function TradingForm({ className }: TradingFormProps) {
       setPrice('');
       setTotal('');
       setOrderType('market');
+    },
+    onError: (error) => {
+      console.error('Bot creation failed:', error);
     }
   });
 
