@@ -1,15 +1,21 @@
+import { useState } from 'react';
 import { Plus } from 'lucide-react';
 import { useTrading } from '@/hooks/use-trading';
 import { useWebSocket } from '@/hooks/use-websocket';
 import { cn } from '@/lib/utils';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 
 interface WatchlistProps {
   className?: string;
 }
 
 export function Watchlist({ className }: WatchlistProps) {
-  const { watchlist, cryptocurrencies, selectedSymbol, setSelectedSymbol } = useTrading();
+  const { watchlist, cryptocurrencies, selectedSymbol, setSelectedSymbol, addToWatchlist } = useTrading();
   const { priceUpdates } = useWebSocket();
+  const [addDialogOpen, setAddDialogOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
 
   const getCryptoIcon = (symbol: string) => {
     const colors: Record<string, string> = {
@@ -17,6 +23,12 @@ export function Watchlist({ className }: WatchlistProps) {
       'ETH/USDT': 'bg-blue-600',
       'ADA/USDT': 'bg-blue-500',
       'DOT/USDT': 'bg-pink-500',
+      'SOL/USDT': 'bg-purple-500',
+      'MATIC/USDT': 'bg-indigo-500',
+      'AVAX/USDT': 'bg-red-500',
+      'LINK/USDT': 'bg-blue-700',
+      'ATOM/USDT': 'bg-purple-600',
+      'UNI/USDT': 'bg-pink-600',
     };
     
     const icons: Record<string, string> = {
@@ -24,11 +36,17 @@ export function Watchlist({ className }: WatchlistProps) {
       'ETH/USDT': 'Ξ',
       'ADA/USDT': '₳',
       'DOT/USDT': '•',
+      'SOL/USDT': 'S',
+      'MATIC/USDT': 'M',
+      'AVAX/USDT': 'A',
+      'LINK/USDT': 'L',
+      'ATOM/USDT': 'C',
+      'UNI/USDT': 'U',
     };
     
     return {
       color: colors[symbol] || 'bg-gray-500',
-      icon: icons[symbol] || symbol.charAt(0),
+      icon: icons[symbol] || symbol.split('/')[0].charAt(0),
     };
   };
 
@@ -57,14 +75,71 @@ export function Watchlist({ className }: WatchlistProps) {
     };
   });
 
+  // Get available cryptocurrencies not in watchlist
+  const availableCryptos = cryptocurrencies.filter(crypto => 
+    !watchlist.some(w => w.symbol === crypto.symbol) &&
+    (searchQuery === '' || 
+     crypto.symbol.toLowerCase().includes(searchQuery.toLowerCase()) ||
+     crypto.name.toLowerCase().includes(searchQuery.toLowerCase()))
+  );
+
   return (
     <div className={cn("flex-1 border-b border-trading-border", className)}>
       <div className="p-4 border-b border-trading-border">
         <div className="flex items-center justify-between mb-1">
           <h3 className="text-sm font-semibold text-text-primary">Watchlist</h3>
-          <button className="text-text-secondary hover:text-text-primary p-1 rounded hover:bg-trading-bg transition-colors">
-            <Plus className="w-4 h-4" />
-          </button>
+          <Dialog open={addDialogOpen} onOpenChange={setAddDialogOpen}>
+            <DialogTrigger asChild>
+              <button className="text-text-secondary hover:text-text-primary p-1 rounded hover:bg-trading-bg transition-colors">
+                <Plus className="w-4 h-4" />
+              </button>
+            </DialogTrigger>
+            <DialogContent className="bg-trading-panel border-trading-border">
+              <DialogHeader>
+                <DialogTitle className="text-lg font-semibold text-text-primary">Add to Watchlist</DialogTitle>
+              </DialogHeader>
+              <div className="space-y-4">
+                <Input
+                  placeholder="Search cryptocurrencies..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  className="bg-trading-bg border-trading-border"
+                />
+                <div className="max-h-64 overflow-y-auto space-y-1">
+                  {availableCryptos.map((crypto) => {
+                    const { color, icon } = getCryptoIcon(crypto.symbol);
+                    return (
+                      <div
+                        key={crypto.id}
+                        onClick={() => {
+                          addToWatchlist(crypto.symbol);
+                          setAddDialogOpen(false);
+                          setSearchQuery('');
+                        }}
+                        className="flex items-center space-x-3 p-3 hover:bg-trading-bg rounded-lg cursor-pointer transition-colors"
+                      >
+                        <div className={cn("w-8 h-8 rounded-full flex items-center justify-center", color)}>
+                          <span className="text-sm font-bold text-white">{icon}</span>
+                        </div>
+                        <div className="flex-1">
+                          <div className="font-medium">{crypto.symbol}</div>
+                          <div className="text-sm text-text-secondary">{crypto.name}</div>
+                        </div>
+                        <div className="text-right">
+                          <div className="font-mono text-sm">${parseFloat(crypto.currentPrice).toLocaleString()}</div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                  {availableCryptos.length === 0 && (
+                    <div className="text-center py-4 text-text-secondary">
+                      No cryptocurrencies found
+                    </div>
+                  )}
+                </div>
+              </div>
+            </DialogContent>
+          </Dialog>
         </div>
         <div className="text-xs text-text-secondary">
           {watchlistCryptos.length} of {cryptocurrencies.length} coins tracked
