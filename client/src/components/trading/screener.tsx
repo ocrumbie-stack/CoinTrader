@@ -11,7 +11,7 @@ interface ScreenerProps {
   className?: string;
 }
 
-type SortField = 'symbol' | 'price' | 'change24h' | 'volume24h' | 'high24h' | 'low24h' | 'rsi' | 'macd';
+type SortField = 'symbol' | 'price' | 'change24h' | 'volume24h' | 'high24h' | 'low24h' | 'rsi' | 'macd' | 'ma20' | 'ma50' | 'ema_distance';
 type SortDirection = 'asc' | 'desc';
 
 export function Screener({ className }: ScreenerProps) {
@@ -22,7 +22,14 @@ export function Screener({ className }: ScreenerProps) {
   const [minVolume, setMinVolume] = useState('');
   const [showAdvanced, setShowAdvanced] = useState(false);
   const [showTechnical, setShowTechnical] = useState(false);
+  
+  // Technical Analysis Filters
   const [rsiFilter, setRsiFilter] = useState<'all' | 'overbought' | 'oversold'>('all');
+  const [emaFilter, setEmaFilter] = useState<'all' | 'above_20' | 'below_20' | 'above_50' | 'below_50' | 'above_both' | 'below_both'>('all');
+  const [macdFilter, setMacdFilter] = useState<'all' | 'bullish' | 'bearish' | 'crossing_up' | 'crossing_down'>('all');
+  const [bollingerFilter, setBollingerFilter] = useState<'all' | 'upper_band' | 'lower_band' | 'squeeze'>('all');
+  const [priceRangeFilter, setPriceRangeFilter] = useState<'all' | 'near_high' | 'near_low' | 'mid_range'>('all');
+  const [momentumFilter, setMomentumFilter] = useState<'all' | 'strong_up' | 'strong_down' | 'sideways'>('all');
 
   const { cryptocurrencies, setSelectedSymbol, addToWatchlist, removeFromWatchlist, watchlist } = useTrading();
   const { priceUpdates } = useWebSocket();
@@ -74,6 +81,114 @@ export function Screener({ className }: ScreenerProps) {
       filtered = filtered.filter(crypto => parseFloat(crypto.rsi || '50') < 30);
     }
 
+    // EMA filter (Price vs EMA)
+    if (emaFilter !== 'all') {
+      filtered = filtered.filter(crypto => {
+        const price = parseFloat(crypto.currentPrice);
+        const ma20 = parseFloat(crypto.ma20 || '0');
+        const ma50 = parseFloat(crypto.ma50 || '0');
+        
+        switch (emaFilter) {
+          case 'above_20':
+            return price > ma20;
+          case 'below_20':
+            return price < ma20;
+          case 'above_50':
+            return price > ma50;
+          case 'below_50':
+            return price < ma50;
+          case 'above_both':
+            return price > ma20 && price > ma50;
+          case 'below_both':
+            return price < ma20 && price < ma50;
+          default:
+            return true;
+        }
+      });
+    }
+
+    // MACD filter
+    if (macdFilter !== 'all') {
+      filtered = filtered.filter(crypto => {
+        const macd = parseFloat(crypto.macd || '0');
+        const macdSignal = parseFloat(crypto.macdSignal || '0');
+        
+        switch (macdFilter) {
+          case 'bullish':
+            return macd > macdSignal && macd > 0;
+          case 'bearish':
+            return macd < macdSignal && macd < 0;
+          case 'crossing_up':
+            return macd > macdSignal;
+          case 'crossing_down':
+            return macd < macdSignal;
+          default:
+            return true;
+        }
+      });
+    }
+
+    // Bollinger Bands filter
+    if (bollingerFilter !== 'all') {
+      filtered = filtered.filter(crypto => {
+        const price = parseFloat(crypto.currentPrice);
+        const upperBand = parseFloat(crypto.bollingerUpper || '0');
+        const lowerBand = parseFloat(crypto.bollingerLower || '0');
+        const midBand = (upperBand + lowerBand) / 2;
+        
+        switch (bollingerFilter) {
+          case 'upper_band':
+            return price > upperBand * 0.98; // Near upper band
+          case 'lower_band':
+            return price < lowerBand * 1.02; // Near lower band
+          case 'squeeze':
+            return (upperBand - lowerBand) / midBand < 0.1; // Tight bands
+          default:
+            return true;
+        }
+      });
+    }
+
+    // Price range filter (High/Low positioning)
+    if (priceRangeFilter !== 'all') {
+      filtered = filtered.filter(crypto => {
+        const price = parseFloat(crypto.currentPrice);
+        const high24h = parseFloat(crypto.high24h || '0');
+        const low24h = parseFloat(crypto.low24h || '0');
+        const range = high24h - low24h;
+        const position = (price - low24h) / range;
+        
+        switch (priceRangeFilter) {
+          case 'near_high':
+            return position > 0.8; // In top 20% of range
+          case 'near_low':
+            return position < 0.2; // In bottom 20% of range
+          case 'mid_range':
+            return position >= 0.4 && position <= 0.6;
+          default:
+            return true;
+        }
+      });
+    }
+
+    // Momentum filter
+    if (momentumFilter !== 'all') {
+      filtered = filtered.filter(crypto => {
+        const change24h = parseFloat(crypto.priceChange24h || '0');
+        
+        switch (momentumFilter) {
+          case 'strong_up':
+            return change24h > 5;
+          case 'strong_down':
+            return change24h < -5;
+          case 'sideways':
+            return Math.abs(change24h) <= 2;
+          default:
+            return true;
+        }
+      });
+    }
+
     // Sort
     filtered.sort((a, b) => {
       let aValue: number, bValue: number;
@@ -111,6 +226,21 @@ export function Screener({ className }: ScreenerProps) {
           aValue = parseFloat(a.macd || '0');
           bValue = parseFloat(b.macd || '0');
           break;
+        case 'ma20':
+          aValue = parseFloat(a.ma20 || '0');
+          bValue = parseFloat(b.ma20 || '0');
+          break;
+        case 'ma50':
+          aValue = parseFloat(a.ma50 || '0');
+          bValue = parseFloat(b.ma50 || '0');
+          break;
+        case 'ema_distance':
+          // Distance from 20-day EMA (percentage)
+          const aPriceEmaDistance = ((parseFloat(a.currentPrice) - parseFloat(a.ma20 || '0')) / parseFloat(a.ma20 || '1')) * 100;
+          const bPriceEmaDistance = ((parseFloat(b.currentPrice) - parseFloat(b.ma20 || '0')) / parseFloat(b.ma20 || '1')) * 100;
+          aValue = Math.abs(aPriceEmaDistance);
+          bValue = Math.abs(bPriceEmaDistance);
+          break;
         default:
           return 0;
       }
@@ -119,7 +249,7 @@ export function Screener({ className }: ScreenerProps) {
     });
 
     return filtered;
-  }, [enrichedCryptos, searchTerm, filterChange, minVolume, sortField, sortDirection]);
+  }, [enrichedCryptos, searchTerm, filterChange, minVolume, rsiFilter, emaFilter, macdFilter, bollingerFilter, priceRangeFilter, momentumFilter, sortField, sortDirection]);
 
   const handleSort = (field: SortField) => {
     if (sortField === field) {
@@ -273,6 +403,9 @@ export function Screener({ className }: ScreenerProps) {
                   <SelectItem value="price">Price</SelectItem>
                   <SelectItem value="rsi">RSI</SelectItem>
                   <SelectItem value="macd">MACD</SelectItem>
+                  <SelectItem value="ma20">EMA 20</SelectItem>
+                  <SelectItem value="ma50">EMA 50</SelectItem>
+                  <SelectItem value="ema_distance">EMA Distance</SelectItem>
                   <SelectItem value="symbol">Symbol</SelectItem>
                 </SelectContent>
               </Select>
@@ -292,12 +425,123 @@ export function Screener({ className }: ScreenerProps) {
             </div>
           </div>
         )}
+        
+        {showTechnical && (
+          <div className="space-y-4 pt-4 border-t border-trading-border">
+            <h3 className="text-sm font-medium text-text-primary">Technical Analysis Filters</h3>
+            
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              {/* Price vs EMA Filter */}
+              <div>
+                <label className="block text-xs text-text-secondary mb-2">Price vs EMA</label>
+                <Select value={emaFilter} onValueChange={(value: any) => setEmaFilter(value)}>
+                  <SelectTrigger className="bg-trading-bg border-trading-border">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All Positions</SelectItem>
+                    <SelectItem value="above_20">Above EMA 20</SelectItem>
+                    <SelectItem value="below_20">Below EMA 20</SelectItem>
+                    <SelectItem value="above_50">Above EMA 50</SelectItem>
+                    <SelectItem value="below_50">Below EMA 50</SelectItem>
+                    <SelectItem value="above_both">Above Both EMAs</SelectItem>
+                    <SelectItem value="below_both">Below Both EMAs</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+
+              {/* MACD Filter */}
+              <div>
+                <label className="block text-xs text-text-secondary mb-2">MACD Signal</label>
+                <Select value={macdFilter} onValueChange={(value: any) => setMacdFilter(value)}>
+                  <SelectTrigger className="bg-trading-bg border-trading-border">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All Signals</SelectItem>
+                    <SelectItem value="bullish">Strong Bullish</SelectItem>
+                    <SelectItem value="bearish">Strong Bearish</SelectItem>
+                    <SelectItem value="crossing_up">Crossing Up</SelectItem>
+                    <SelectItem value="crossing_down">Crossing Down</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+
+              {/* Bollinger Bands Filter */}
+              <div>
+                <label className="block text-xs text-text-secondary mb-2">Bollinger Bands</label>
+                <Select value={bollingerFilter} onValueChange={(value: any) => setBollingerFilter(value)}>
+                  <SelectTrigger className="bg-trading-bg border-trading-border">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All Positions</SelectItem>
+                    <SelectItem value="upper_band">Near Upper Band</SelectItem>
+                    <SelectItem value="lower_band">Near Lower Band</SelectItem>
+                    <SelectItem value="squeeze">Band Squeeze</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+
+              {/* Price Range Filter */}
+              <div>
+                <label className="block text-xs text-text-secondary mb-2">Price Range (24h)</label>
+                <Select value={priceRangeFilter} onValueChange={(value: any) => setPriceRangeFilter(value)}>
+                  <SelectTrigger className="bg-trading-bg border-trading-border">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All Ranges</SelectItem>
+                    <SelectItem value="near_high">Near 24h High</SelectItem>
+                    <SelectItem value="near_low">Near 24h Low</SelectItem>
+                    <SelectItem value="mid_range">Mid Range</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+
+              {/* Momentum Filter */}
+              <div>
+                <label className="block text-xs text-text-secondary mb-2">Momentum</label>
+                <Select value={momentumFilter} onValueChange={(value: any) => setMomentumFilter(value)}>
+                  <SelectTrigger className="bg-trading-bg border-trading-border">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All Momentum</SelectItem>
+                    <SelectItem value="strong_up">Strong Uptrend (&gt;5%)</SelectItem>
+                    <SelectItem value="strong_down">Strong Downtrend (&lt;-5%)</SelectItem>
+                    <SelectItem value="sideways">Sideways (±2%)</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+
+              {/* Reset Filters Button */}
+              <div className="flex items-end">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    setRsiFilter('all');
+                    setEmaFilter('all');
+                    setMacdFilter('all');
+                    setBollingerFilter('all');
+                    setPriceRangeFilter('all');
+                    setMomentumFilter('all');
+                  }}
+                  className="bg-trading-border border-trading-border hover:bg-trading-border/80 w-full"
+                >
+                  Reset Technical Filters
+                </Button>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Table Header */}
       <div className={cn(
         "grid gap-4 px-4 py-3 bg-trading-panel border-b border-trading-border text-xs font-medium text-text-secondary",
-        showTechnical ? "grid-cols-10" : "grid-cols-8"
+        showTechnical ? "grid-cols-12" : "grid-cols-8"
       )}>
         <div className="col-span-2">
           <SortButton field="symbol">Symbol</SortButton>
@@ -318,6 +562,12 @@ export function Screener({ className }: ScreenerProps) {
             </div>
             <div className="text-right">
               <SortButton field="macd">MACD</SortButton>
+            </div>
+            <div className="text-right">
+              <SortButton field="ma20">EMA 20</SortButton>
+            </div>
+            <div className="text-right">
+              <SortButton field="ema_distance">EMA Dist</SortButton>
             </div>
           </>
         )}
@@ -368,7 +618,7 @@ export function Screener({ className }: ScreenerProps) {
               key={crypto.id}
               className={cn(
                 "grid gap-4 px-4 py-3 hover:bg-trading-bg/50 border-b border-trading-border/50 cursor-pointer group",
-                showTechnical ? "grid-cols-10" : "grid-cols-8"
+                showTechnical ? "grid-cols-12" : "grid-cols-8"
               )}
               onClick={() => setSelectedSymbol(crypto.symbol)}
             >
@@ -405,6 +655,28 @@ export function Screener({ className }: ScreenerProps) {
                   
                   <div className={cn("text-right font-mono text-sm", macdData.color)}>
                     {macdData.value}
+                  </div>
+
+                  <div className="text-right font-mono text-sm text-text-secondary">
+                    ${parseFloat(crypto.ma20 || '0').toFixed(2)}
+                  </div>
+
+                  <div className={cn(
+                    "text-right font-mono text-sm",
+                    (() => {
+                      const price = parseFloat(crypto.currentPrice);
+                      const ma20 = parseFloat(crypto.ma20 || '0');
+                      const distance = ((price - ma20) / ma20) * 100;
+                      if (Math.abs(distance) > 5) return distance > 0 ? 'text-profit' : 'text-loss';
+                      return 'text-text-secondary';
+                    })()
+                  )}>
+                    {(() => {
+                      const price = parseFloat(crypto.currentPrice);
+                      const ma20 = parseFloat(crypto.ma20 || '0');
+                      const distance = ((price - ma20) / ma20) * 100;
+                      return `${distance > 0 ? '+' : ''}${distance.toFixed(1)}%`;
+                    })()}
                   </div>
                 </>
               )}
