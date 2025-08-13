@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { TrendingUp, BarChart3 } from 'lucide-react';
-import { ComposedChart, Bar, Line, XAxis, YAxis, ResponsiveContainer, Tooltip, Cell } from 'recharts';
+import { ComposedChart, Bar, Line, XAxis, YAxis, ResponsiveContainer, Tooltip, Cell, Area, AreaChart } from 'recharts';
 import { useTrading } from '@/contexts/trading-context';
 import { useWebSocket } from '@/hooks/use-websocket';
 import type { CandlestickData } from '@shared/schema';
@@ -29,13 +29,18 @@ export function ChartPanel({ className }: ChartPanelProps) {
     refetchInterval: 30000, // Refresh every 30 seconds
   });
 
-  // Convert candlestick data for chart
+  // Convert candlestick data for chart with proper body positioning
   const chartData = candlestickData.map(candle => {
     const open = parseFloat(candle.open);
     const close = parseFloat(candle.close);
     const high = parseFloat(candle.high);
     const low = parseFloat(candle.low);
     const isGreen = close >= open;
+    
+    // Calculate body range - from open to close
+    const bodyLow = Math.min(open, close);
+    const bodyHigh = Math.max(open, close);
+    const bodyHeight = Math.abs(close - open);
     
     return {
       time: new Date(candle.timestamp).toLocaleTimeString('en-US', { 
@@ -48,12 +53,11 @@ export function ChartPanel({ className }: ChartPanelProps) {
       low,
       close,
       volume: parseFloat(candle.volume),
-      // For candlestick representation using bars
-      bodyHeight: Math.abs(close - open),
-      bodyBase: Math.min(open, close),
-      upperWick: high - Math.max(open, close),
-      lowerWick: Math.min(open, close) - low,
       isGreen,
+      // For candlestick body rendering
+      bodyLow,
+      bodyHigh,
+      bodyHeight: bodyHeight || 1, // Ensure minimum height for doji candles
     };
   });
 
@@ -222,45 +226,30 @@ export function ChartPanel({ className }: ChartPanelProps) {
                   color: '#ffffff'
                 }}
                 labelFormatter={(label) => `Time: ${label}`}
-                formatter={(value: number, name: string, props: any) => {
-                  const payload = props.payload;
-                  if (name === 'bodyHeight') {
-                    return [
-                      [
-                        `Open: $${payload.open.toFixed(2)}`,
-                        `High: $${payload.high.toFixed(2)}`,
-                        `Low: $${payload.low.toFixed(2)}`,
-                        `Close: $${payload.close.toFixed(2)}`,
-                        `Change: ${payload.isGreen ? '+' : ''}${(payload.close - payload.open).toFixed(2)}`
-                      ].join(' | '),
-                      'OHLC'
-                    ];
+                content={({ active, payload, label }) => {
+                  if (active && payload && payload.length > 0) {
+                    const data = payload[0].payload;
+                    return (
+                      <div className="bg-gray-800 border border-gray-600 rounded p-3 text-white text-sm">
+                        <p className="font-medium mb-2">{`Time: ${label}`}</p>
+                        <div className="space-y-1">
+                          <p><span className="text-gray-400">Open:</span> ${data.open.toFixed(2)}</p>
+                          <p><span className="text-gray-400">High:</span> ${data.high.toFixed(2)}</p>
+                          <p><span className="text-gray-400">Low:</span> ${data.low.toFixed(2)}</p>
+                          <p><span className="text-gray-400">Close:</span> ${data.close.toFixed(2)}</p>
+                          <p className={data.isGreen ? 'text-green-400' : 'text-red-400'}>
+                            <span className="text-gray-400">Change:</span> {data.isGreen ? '+' : ''}${(data.close - data.open).toFixed(2)}
+                          </p>
+                        </div>
+                      </div>
+                    );
                   }
-                  return [`$${value.toFixed(2)}`, name];
+                  return null;
                 }}
               />
-              {/* High-Low wicks */}
-              <Line 
-                type="linear" 
-                dataKey="high" 
-                stroke="#666666" 
-                strokeWidth={1}
-                dot={false}
-                connectNulls={false}
-                isAnimationActive={false}
-              />
-              <Line 
-                type="linear" 
-                dataKey="low" 
-                stroke="#666666" 
-                strokeWidth={1}
-                dot={false}
-                connectNulls={false}
-                isAnimationActive={false}
-              />
-              {/* Candlestick bodies */}
+              {/* Candlestick visualization using bars for close price */}
               <Bar 
-                dataKey="bodyHeight" 
+                dataKey="close"
                 fill="#22c55e"
                 stroke="#000000"
                 strokeWidth={1}
@@ -275,6 +264,23 @@ export function ChartPanel({ className }: ChartPanelProps) {
                   />
                 ))}
               </Bar>
+              {/* High and low wicks as line chart */}
+              <Line 
+                type="linear" 
+                dataKey="high" 
+                stroke="#999999" 
+                strokeWidth={1}
+                dot={false}
+                isAnimationActive={false}
+              />
+              <Line 
+                type="linear" 
+                dataKey="low" 
+                stroke="#999999" 
+                strokeWidth={1}
+                dot={false}
+                isAnimationActive={false}
+              />
             </ComposedChart>
           </ResponsiveContainer>
         ) : (
