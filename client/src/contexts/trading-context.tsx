@@ -28,7 +28,7 @@ interface TradingContextType {
     };
     stopLoss?: {
       price: string;
-      type: 'price' | 'percentage';
+      type: 'price' | 'percentage' | 'trailing';
       trailing?: {
         percentage: string;
       };
@@ -84,7 +84,7 @@ export function TradingProvider({ children }: { children: ReactNode }) {
       };
       stopLoss?: {
         price: string;
-        type: 'price' | 'percentage';
+        type: 'price' | 'percentage' | 'trailing';
         trailing?: {
           percentage: string;
         };

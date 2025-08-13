@@ -43,12 +43,11 @@ export function TradingForm({ className }: TradingFormProps) {
   const [enableTakeProfit, setEnableTakeProfit] = useState(false);
   const [enableStopLoss, setEnableStopLoss] = useState(false);
   const [takeProfitType, setTakeProfitType] = useState<'price' | 'percentage'>('percentage');
-  const [stopLossType, setStopLossType] = useState<'price' | 'percentage'>('percentage');
+  const [stopLossType, setStopLossType] = useState<'price' | 'percentage' | 'trailing'>('percentage');
   const [takeProfitPrice, setTakeProfitPrice] = useState('');
   const [takeProfitPercentage, setTakeProfitPercentage] = useState('');
   const [stopLossPrice, setStopLossPrice] = useState('');
   const [stopLossPercentage, setStopLossPercentage] = useState('');
-  const [enableTrailingStop, setEnableTrailingStop] = useState(false);
   const [trailingStopPercentage, setTrailingStopPercentage] = useState('');
   
   const queryClient = useQueryClient();
@@ -154,11 +153,14 @@ export function TradingForm({ className }: TradingFormProps) {
       tpPrice = takeProfitPrice;
     }
     
-    if (enableStopLoss && stopLossType === 'percentage' && stopLossPercentage) {
-      const slPercent = parseFloat(stopLossPercentage) / 100;
-      slPrice = side === 'buy' 
-        ? (orderPriceNum * (1 - slPercent)).toFixed(2)
-        : (orderPriceNum * (1 + slPercent)).toFixed(2);
+    if (enableStopLoss && (stopLossType === 'percentage' || stopLossType === 'trailing')) {
+      const percentage = stopLossType === 'trailing' ? trailingStopPercentage : stopLossPercentage;
+      if (percentage) {
+        const slPercent = parseFloat(percentage) / 100;
+        slPrice = side === 'buy' 
+          ? (orderPriceNum * (1 - slPercent)).toFixed(2)
+          : (orderPriceNum * (1 + slPercent)).toFixed(2);
+      }
     } else if (enableStopLoss && stopLossType === 'price' && stopLossPrice) {
       slPrice = stopLossPrice;
     }
@@ -195,7 +197,7 @@ export function TradingForm({ className }: TradingFormProps) {
       stopLoss: enableStopLoss ? {
         price: slPrice,
         type: stopLossType,
-        trailing: enableTrailingStop ? {
+        trailing: stopLossType === 'trailing' ? {
           percentage: trailingStopPercentage
         } : undefined
       } : undefined
@@ -211,7 +213,6 @@ export function TradingForm({ className }: TradingFormProps) {
     setTakeProfitPercentage('');
     setStopLossPrice('');
     setStopLossPercentage('');
-    setEnableTrailingStop(false);
     setTrailingStopPercentage('');
   };
 
@@ -470,13 +471,14 @@ export function TradingForm({ className }: TradingFormProps) {
                   Stop Loss
                 </label>
                 {enableStopLoss && (
-                  <Select value={stopLossType} onValueChange={(value: 'price' | 'percentage') => setStopLossType(value)}>
-                    <SelectTrigger className="w-20 h-6 text-xs bg-trading-bg border-trading-border">
+                  <Select value={stopLossType} onValueChange={(value: 'price' | 'percentage' | 'trailing') => setStopLossType(value)}>
+                    <SelectTrigger className="w-24 h-6 text-xs bg-trading-bg border-trading-border">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent className="bg-trading-panel border-trading-border">
                       <SelectItem value="percentage">%</SelectItem>
                       <SelectItem value="price">$</SelectItem>
+                      <SelectItem value="trailing">Trail</SelectItem>
                     </SelectContent>
                   </Select>
                 )}
@@ -492,6 +494,14 @@ export function TradingForm({ className }: TradingFormProps) {
                       onChange={(e) => setStopLossPercentage(e.target.value)}
                       className="text-xs bg-trading-bg border-trading-border h-8"
                     />
+                  ) : stopLossType === 'trailing' ? (
+                    <Input
+                      type="number"
+                      placeholder="2.0"
+                      value={trailingStopPercentage}
+                      onChange={(e) => setTrailingStopPercentage(e.target.value)}
+                      className="text-xs bg-trading-bg border-trading-border h-8"
+                    />
                   ) : (
                     <Input
                       type="number"
@@ -501,41 +511,16 @@ export function TradingForm({ className }: TradingFormProps) {
                       className="text-xs font-mono bg-trading-bg border-trading-border h-8"
                     />
                   )}
-                  {stopLossType === 'percentage' && enableStopLoss && stopLossPercentage && (
+                  {(stopLossType === 'percentage' && stopLossPercentage) || (stopLossType === 'trailing' && trailingStopPercentage) ? (
                     <div className="flex items-center text-xs text-text-secondary bg-trading-bg px-2 rounded border border-trading-border">
                       ${calculateTpSlPrices().slPrice}
                     </div>
-                  )}
+                  ) : null}
                 </div>
               )}
             </div>
 
-            {/* Trailing Stop */}
-            {enableStopLoss && (
-              <div className="space-y-2 pl-6">
-                <div className="flex items-center space-x-2">
-                  <Checkbox 
-                    id="trailing-stop"
-                    checked={enableTrailingStop}
-                    onCheckedChange={(checked) => setEnableTrailingStop(checked as boolean)}
-                    className="data-[state=checked]:bg-blue-600 data-[state=checked]:border-blue-600"
-                  />
-                  <label htmlFor="trailing-stop" className="text-xs text-text-secondary cursor-pointer">
-                    Trailing Stop
-                  </label>
-                </div>
-                
-                {enableTrailingStop && (
-                  <Input
-                    type="number"
-                    placeholder="2.0"
-                    value={trailingStopPercentage}
-                    onChange={(e) => setTrailingStopPercentage(e.target.value)}
-                    className="text-xs bg-trading-bg border-trading-border h-8 w-full"
-                  />
-                )}
-              </div>
-            )}
+
           </div>
         )}
         
