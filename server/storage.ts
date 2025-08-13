@@ -274,6 +274,8 @@ export class MemStorage implements IStorage {
       filledAmount: '0',
       price: order.price || null,
       total: order.total || null,
+      takeProfit: order.takeProfit || null,
+      stopLoss: order.stopLoss || null,
       createdAt: new Date(),
       updatedAt: new Date()
     };
@@ -367,6 +369,7 @@ export class MemStorage implements IStorage {
     const newBot: TradingBot = {
       ...bot,
       id,
+      isActive: bot.isActive || false,
       createdAt: new Date(),
       updatedAt: new Date()
     };

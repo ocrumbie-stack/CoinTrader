@@ -41,6 +41,8 @@ export const orders = pgTable("orders", {
   status: text("status").notNull().default("open"), // 'open' | 'filled' | 'cancelled' | 'partial'
   filledAmount: decimal("filled_amount", { precision: 20, scale: 8 }).default("0"),
   total: decimal("total", { precision: 20, scale: 8 }),
+  takeProfit: jsonb("take_profit"), // { price: string, type: 'price' | 'percentage' }
+  stopLoss: jsonb("stop_loss"), // { price: string, type: 'price' | 'percentage', trailing?: { percentage: string } }
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });

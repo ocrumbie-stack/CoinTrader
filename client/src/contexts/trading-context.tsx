@@ -22,6 +22,17 @@ interface TradingContextType {
     amount: string;
     price?: string;
     total?: string;
+    takeProfit?: {
+      price: string;
+      type: 'price' | 'percentage';
+    };
+    stopLoss?: {
+      price: string;
+      type: 'price' | 'percentage';
+      trailing?: {
+        percentage: string;
+      };
+    };
   }) => void;
   addToWatchlist: (symbol: string) => void;
   removeFromWatchlist: (symbol: string) => void;
@@ -67,6 +78,17 @@ export function TradingProvider({ children }: { children: ReactNode }) {
       amount: string;
       price?: string;
       total?: string;
+      takeProfit?: {
+        price: string;
+        type: 'price' | 'percentage';
+      };
+      stopLoss?: {
+        price: string;
+        type: 'price' | 'percentage';
+        trailing?: {
+          percentage: string;
+        };
+      };
     }) => {
       const response = await apiRequest('POST', '/api/orders', {
         ...orderData,

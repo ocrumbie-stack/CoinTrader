@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Checkbox } from '@/components/ui/checkbox';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTrading } from '@/contexts/trading-context';
 import { useWebSocket } from '@/hooks/use-websocket';
@@ -37,6 +38,18 @@ export function TradingForm({ className }: TradingFormProps) {
   const [price, setPrice] = useState('');
   const [total, setTotal] = useState('');
   const [selectedBotId, setSelectedBotId] = useState<string>('');
+  
+  // TP/SL state
+  const [enableTakeProfit, setEnableTakeProfit] = useState(false);
+  const [enableStopLoss, setEnableStopLoss] = useState(false);
+  const [takeProfitType, setTakeProfitType] = useState<'price' | 'percentage'>('percentage');
+  const [stopLossType, setStopLossType] = useState<'price' | 'percentage'>('percentage');
+  const [takeProfitPrice, setTakeProfitPrice] = useState('');
+  const [takeProfitPercentage, setTakeProfitPercentage] = useState('');
+  const [stopLossPrice, setStopLossPrice] = useState('');
+  const [stopLossPercentage, setStopLossPercentage] = useState('');
+  const [enableTrailingStop, setEnableTrailingStop] = useState(false);
+  const [trailingStopPercentage, setTrailingStopPercentage] = useState('');
   
   const queryClient = useQueryClient();
   const userId = 'demo-user-123'; // Demo user
@@ -122,6 +135,37 @@ export function TradingForm({ className }: TradingFormProps) {
     }
   });
 
+  // Calculate TP/SL prices based on percentage
+  const calculateTpSlPrices = () => {
+    const currentPriceNum = parseFloat(currentPrice);
+    const orderPriceNum = orderType === 'limit' ? parseFloat(price) : currentPriceNum;
+    
+    if (!orderPriceNum) return { tpPrice: '', slPrice: '' };
+    
+    let tpPrice = '';
+    let slPrice = '';
+    
+    if (enableTakeProfit && takeProfitType === 'percentage' && takeProfitPercentage) {
+      const tpPercent = parseFloat(takeProfitPercentage) / 100;
+      tpPrice = side === 'buy' 
+        ? (orderPriceNum * (1 + tpPercent)).toFixed(2)
+        : (orderPriceNum * (1 - tpPercent)).toFixed(2);
+    } else if (enableTakeProfit && takeProfitType === 'price' && takeProfitPrice) {
+      tpPrice = takeProfitPrice;
+    }
+    
+    if (enableStopLoss && stopLossType === 'percentage' && stopLossPercentage) {
+      const slPercent = parseFloat(stopLossPercentage) / 100;
+      slPrice = side === 'buy' 
+        ? (orderPriceNum * (1 - slPercent)).toFixed(2)
+        : (orderPriceNum * (1 + slPercent)).toFixed(2);
+    } else if (enableStopLoss && stopLossType === 'price' && stopLossPrice) {
+      slPrice = stopLossPrice;
+    }
+    
+    return { tpPrice, slPrice };
+  };
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     
@@ -135,6 +179,8 @@ export function TradingForm({ className }: TradingFormProps) {
       return;
     }
 
+    const { tpPrice, slPrice } = calculateTpSlPrices();
+    
     createOrder({
       symbol: selectedSymbol,
       side,
@@ -142,17 +188,34 @@ export function TradingForm({ className }: TradingFormProps) {
       amount,
       price: orderType === 'limit' ? price : undefined,
       total,
+      takeProfit: enableTakeProfit ? {
+        price: tpPrice,
+        type: takeProfitType
+      } : undefined,
+      stopLoss: enableStopLoss ? {
+        price: slPrice,
+        type: stopLossType,
+        trailing: enableTrailingStop ? {
+          percentage: trailingStopPercentage
+        } : undefined
+      } : undefined
     });
 
     // Reset form
     setAmount('');
     setPrice('');
     setTotal('');
+    setEnableTakeProfit(false);
+    setEnableStopLoss(false);
+    setTakeProfitPrice('');
+    setTakeProfitPercentage('');
+    setStopLossPrice('');
+    setStopLossPercentage('');
+    setEnableTrailingStop(false);
+    setTrailingStopPercentage('');
   };
 
-  const onSubmitBot = (data: CreateBotForm) => {
-    createBotMutation.mutate(data);
-  };
+
 
   return (
     <div className={cn("border-b border-trading-border", className)}>
@@ -283,7 +346,7 @@ export function TradingForm({ className }: TradingFormProps) {
         )}
         
         {/* Price Input (for limit orders) */}
-        {orderType === 'limit' && orderType !== 'bot' && (
+        {orderType === 'limit' && (
           <div>
             <label className="block text-xs text-text-secondary mb-2">Price (USDT)</label>
             <Input
@@ -333,6 +396,146 @@ export function TradingForm({ className }: TradingFormProps) {
             <span className="font-mono">
               {side === 'buy' ? '$1,000.00' : '0.58925 BTC'}
             </span>
+          </div>
+        )}
+
+        {/* Take Profit / Stop Loss Section */}
+        {orderType !== 'bot' && (
+          <div className="space-y-3 pt-2 border-t border-trading-border">
+            <div className="text-xs font-medium text-text-secondary mb-3">Risk Management</div>
+            
+            {/* Take Profit */}
+            <div className="space-y-2">
+              <div className="flex items-center space-x-2">
+                <Checkbox 
+                  id="take-profit"
+                  checked={enableTakeProfit}
+                  onCheckedChange={(checked) => setEnableTakeProfit(checked as boolean)}
+                  className="data-[state=checked]:bg-profit data-[state=checked]:border-profit"
+                />
+                <label htmlFor="take-profit" className="text-xs text-text-secondary cursor-pointer">
+                  Take Profit
+                </label>
+                {enableTakeProfit && (
+                  <Select value={takeProfitType} onValueChange={(value: 'price' | 'percentage') => setTakeProfitType(value)}>
+                    <SelectTrigger className="w-20 h-6 text-xs bg-trading-bg border-trading-border">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent className="bg-trading-panel border-trading-border">
+                      <SelectItem value="percentage">%</SelectItem>
+                      <SelectItem value="price">$</SelectItem>
+                    </SelectContent>
+                  </Select>
+                )}
+              </div>
+              
+              {enableTakeProfit && (
+                <div className="flex space-x-2">
+                  {takeProfitType === 'percentage' ? (
+                    <Input
+                      type="number"
+                      placeholder="5.0"
+                      value={takeProfitPercentage}
+                      onChange={(e) => setTakeProfitPercentage(e.target.value)}
+                      className="text-xs bg-trading-bg border-trading-border h-8"
+                    />
+                  ) : (
+                    <Input
+                      type="number"
+                      placeholder={side === 'buy' ? (parseFloat(currentPrice) * 1.05).toFixed(2) : (parseFloat(currentPrice) * 0.95).toFixed(2)}
+                      value={takeProfitPrice}
+                      onChange={(e) => setTakeProfitPrice(e.target.value)}
+                      className="text-xs font-mono bg-trading-bg border-trading-border h-8"
+                    />
+                  )}
+                  {takeProfitType === 'percentage' && enableTakeProfit && takeProfitPercentage && (
+                    <div className="flex items-center text-xs text-text-secondary bg-trading-bg px-2 rounded border border-trading-border">
+                      ${calculateTpSlPrices().tpPrice}
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+
+            {/* Stop Loss */}
+            <div className="space-y-2">
+              <div className="flex items-center space-x-2">
+                <Checkbox 
+                  id="stop-loss"
+                  checked={enableStopLoss}
+                  onCheckedChange={(checked) => setEnableStopLoss(checked as boolean)}
+                  className="data-[state=checked]:bg-loss data-[state=checked]:border-loss"
+                />
+                <label htmlFor="stop-loss" className="text-xs text-text-secondary cursor-pointer">
+                  Stop Loss
+                </label>
+                {enableStopLoss && (
+                  <Select value={stopLossType} onValueChange={(value: 'price' | 'percentage') => setStopLossType(value)}>
+                    <SelectTrigger className="w-20 h-6 text-xs bg-trading-bg border-trading-border">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent className="bg-trading-panel border-trading-border">
+                      <SelectItem value="percentage">%</SelectItem>
+                      <SelectItem value="price">$</SelectItem>
+                    </SelectContent>
+                  </Select>
+                )}
+              </div>
+              
+              {enableStopLoss && (
+                <div className="flex space-x-2">
+                  {stopLossType === 'percentage' ? (
+                    <Input
+                      type="number"
+                      placeholder="3.0"
+                      value={stopLossPercentage}
+                      onChange={(e) => setStopLossPercentage(e.target.value)}
+                      className="text-xs bg-trading-bg border-trading-border h-8"
+                    />
+                  ) : (
+                    <Input
+                      type="number"
+                      placeholder={side === 'buy' ? (parseFloat(currentPrice) * 0.95).toFixed(2) : (parseFloat(currentPrice) * 1.05).toFixed(2)}
+                      value={stopLossPrice}
+                      onChange={(e) => setStopLossPrice(e.target.value)}
+                      className="text-xs font-mono bg-trading-bg border-trading-border h-8"
+                    />
+                  )}
+                  {stopLossType === 'percentage' && enableStopLoss && stopLossPercentage && (
+                    <div className="flex items-center text-xs text-text-secondary bg-trading-bg px-2 rounded border border-trading-border">
+                      ${calculateTpSlPrices().slPrice}
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+
+            {/* Trailing Stop */}
+            {enableStopLoss && (
+              <div className="space-y-2 pl-6">
+                <div className="flex items-center space-x-2">
+                  <Checkbox 
+                    id="trailing-stop"
+                    checked={enableTrailingStop}
+                    onCheckedChange={(checked) => setEnableTrailingStop(checked as boolean)}
+                    className="data-[state=checked]:bg-blue-600 data-[state=checked]:border-blue-600"
+                  />
+                  <label htmlFor="trailing-stop" className="text-xs text-text-secondary cursor-pointer">
+                    Trailing Stop
+                  </label>
+                </div>
+                
+                {enableTrailingStop && (
+                  <Input
+                    type="number"
+                    placeholder="2.0"
+                    value={trailingStopPercentage}
+                    onChange={(e) => setTrailingStopPercentage(e.target.value)}
+                    className="text-xs bg-trading-bg border-trading-border h-8 w-full"
+                  />
+                )}
+              </div>
+            )}
           </div>
         )}
         
