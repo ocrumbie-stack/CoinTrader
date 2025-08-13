@@ -19,32 +19,13 @@ export function ChartPanel({ className }: ChartPanelProps) {
   const currentCrypto = getCurrentCrypto();
   const priceUpdate = priceUpdates.find(p => p.symbol === selectedSymbol);
   
-  // Fetch candlestick data with absolute URL to bypass Vite routing
+  // Encode the symbol for URL - replace / with encoded version
+  const encodedSymbol = selectedSymbol.replace('/', '%2F');
+  
+  // Use default query client like other API endpoints that are working
   const { data: candlestickData = [], isLoading, error } = useQuery<CandlestickData[]>({
-    queryKey: ['candlestick', selectedSymbol],
-    queryFn: async () => {
-      // Use same domain but with explicit /api prefix to ensure routing to Express server
-      const response = await fetch(`/api/candlestick/${selectedSymbol}`, {
-        headers: {
-          'Accept': 'application/json',
-          'Content-Type': 'application/json'
-        },
-        credentials: 'include'
-      });
-      
-      if (!response.ok) {
-        throw new Error(`HTTP ${response.status}: ${response.statusText}`);
-      }
-      
-      const text = await response.text();
-      try {
-        return JSON.parse(text);
-      } catch (e) {
-        throw new Error(`Invalid JSON response: ${text.slice(0, 200)}...`);
-      }
-    },
+    queryKey: ['/api/candlestick', encodedSymbol],
     enabled: !!selectedSymbol,
-    retry: 1,
     refetchInterval: 30000, // Refresh every 30 seconds
   });
 
@@ -66,13 +47,15 @@ export function ChartPanel({ className }: ChartPanelProps) {
   if (error) {
     console.log('Chart error:', {
       selectedSymbol,
-      url: `/api/candlestick/${selectedSymbol}`,
+      encodedSymbol,
+      url: `/api/candlestick/${encodedSymbol}`,
       error: error.message,
       candlestickDataLength: candlestickData.length
     });
   } else if (candlestickData.length > 0) {
     console.log('Chart loaded successfully:', {
       selectedSymbol,
+      encodedSymbol,
       candlestickDataLength: candlestickData.length,
       chartDataLength: chartData.length
     });
@@ -185,7 +168,22 @@ export function ChartPanel({ className }: ChartPanelProps) {
       
       {/* Chart Area */}
       <div className="flex-1 relative bg-trading-bg">
-        {chartData.length > 0 ? (
+        {isLoading ? (
+          <div className="absolute inset-0 flex items-center justify-center">
+            <div className="text-center">
+              <TrendingUp className="w-12 h-12 text-text-muted mx-auto mb-4 animate-pulse" />
+              <p className="text-text-secondary">Loading chart data...</p>
+            </div>
+          </div>
+        ) : error ? (
+          <div className="absolute inset-0 flex items-center justify-center">
+            <div className="text-center">
+              <TrendingUp className="w-12 h-12 text-red-500 mx-auto mb-4" />
+              <p className="text-red-400">Chart data temporarily unavailable</p>
+              <p className="text-text-muted text-sm mt-2">Other features are working normally</p>
+            </div>
+          </div>
+        ) : chartData.length > 0 ? (
           <ResponsiveContainer width="100%" height="100%">
             <LineChart data={chartData} margin={{ top: 20, right: 30, left: 20, bottom: 20 }}>
               <XAxis 
@@ -225,7 +223,7 @@ export function ChartPanel({ className }: ChartPanelProps) {
           <div className="absolute inset-0 flex items-center justify-center">
             <div className="text-center">
               <TrendingUp className="w-12 h-12 text-text-muted mx-auto mb-4" />
-              <p className="text-text-secondary">Loading chart data...</p>
+              <p className="text-text-secondary">No chart data available</p>
             </div>
           </div>
         )}
