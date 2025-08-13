@@ -13,6 +13,7 @@ interface ChartPanelProps {
 
 export function ChartPanel({ className }: ChartPanelProps) {
   const [timeframe, setTimeframe] = useState('1m');
+  const [showIndicators, setShowIndicators] = useState(false);
   const { selectedSymbol, getCurrentCrypto } = useTrading();
   const { priceUpdates } = useWebSocket();
   
@@ -22,15 +23,15 @@ export function ChartPanel({ className }: ChartPanelProps) {
   // Encode the symbol for URL - replace / with encoded version
   const encodedSymbol = selectedSymbol.replace('/', '%2F');
   
-  // Use default query client like other API endpoints that are working
+  // Use timeframe in API query to get different data based on selection
   const { data: candlestickData = [], isLoading, error } = useQuery<CandlestickData[]>({
-    queryKey: ['/api/candlestick', encodedSymbol],
+    queryKey: ['/api/candlestick', encodedSymbol, timeframe],
     enabled: !!selectedSymbol,
     refetchInterval: 30000, // Refresh every 30 seconds
   });
 
   // Convert candlestick data for proper OHLC visualization using bars for bodies
-  const chartData = candlestickData.map(candle => {
+  const chartData = candlestickData.map((candle, index) => {
     const open = parseFloat(candle.open);
     const close = parseFloat(candle.close);
     const high = parseFloat(candle.high);
@@ -42,11 +43,21 @@ export function ChartPanel({ className }: ChartPanelProps) {
     const bodyTop = Math.max(open, close);
     const bodyHeight = bodyTop - bodyBottom || 0.5; // Minimum height for doji
     
+    // Simple moving average calculation for last 20 periods
+    const sma20 = index >= 19 ? 
+      candlestickData.slice(index - 19, index + 1)
+        .reduce((sum, c) => sum + parseFloat(c.close), 0) / 20 : 
+      null;
+    
+    // Format time based on timeframe
+    const timeFormat = timeframe === '1m' || timeframe === '5m' || timeframe === '15m' 
+      ? { hour: '2-digit' as const, minute: '2-digit' as const }
+      : timeframe === '1h' || timeframe === '4h'
+      ? { month: 'short' as const, day: '2-digit' as const, hour: '2-digit' as const }
+      : { month: 'short' as const, day: '2-digit' as const };
+    
     return {
-      time: new Date(candle.timestamp).toLocaleTimeString('en-US', { 
-        hour: '2-digit', 
-        minute: '2-digit' 
-      }),
+      time: new Date(candle.timestamp).toLocaleString('en-US', timeFormat),
       timestamp: candle.timestamp,
       open,
       high,
@@ -60,6 +71,8 @@ export function ChartPanel({ className }: ChartPanelProps) {
       // Wick data
       upperWick: high - bodyTop,
       lowerWick: bodyBottom - low,
+      // Technical indicators
+      sma20: sma20,
     };
   });
 
@@ -77,8 +90,10 @@ export function ChartPanel({ className }: ChartPanelProps) {
       console.log('Candlestick chart loaded:', {
         selectedSymbol,
         encodedSymbol,
+        timeframe,
         candlestickDataLength: candlestickData.length,
-        chartDataLength: chartData.length
+        chartDataLength: chartData.length,
+        showIndicators
       });
     }
   }, [error, candlestickData, chartData, selectedSymbol, encodedSymbol]);
@@ -181,7 +196,15 @@ export function ChartPanel({ className }: ChartPanelProps) {
             ))}
           </div>
           
-          <button className="px-3 py-1 text-xs bg-trading-border hover:bg-trading-border/80 rounded flex items-center space-x-1">
+          <button 
+            onClick={() => setShowIndicators(!showIndicators)}
+            className={cn(
+              "px-3 py-1 text-xs rounded flex items-center space-x-1",
+              showIndicators 
+                ? "bg-trading-buy text-white" 
+                : "bg-trading-border hover:bg-trading-border/80"
+            )}
+          >
             <BarChart3 className="w-3 h-3" />
             <span>Indicators</span>
           </button>
@@ -244,6 +267,9 @@ export function ChartPanel({ className }: ChartPanelProps) {
                           <p className={data.isGreen ? 'text-green-400' : 'text-red-400'}>
                             <span className="text-gray-400">Change:</span> {data.isGreen ? '+' : ''}${(data.close - data.open).toFixed(2)}
                           </p>
+                          {showIndicators && data.sma20 && (
+                            <p><span className="text-gray-400">SMA20:</span> ${data.sma20.toFixed(2)}</p>
+                          )}
                         </div>
                       </div>
                     );
@@ -285,6 +311,19 @@ export function ChartPanel({ className }: ChartPanelProps) {
                 dot={false}
                 isAnimationActive={false}
               />
+              
+              {/* SMA20 indicator line */}
+              {showIndicators && (
+                <Line 
+                  type="linear" 
+                  dataKey="sma20" 
+                  stroke="#f59e0b" 
+                  strokeWidth={2}
+                  dot={false}
+                  isAnimationActive={false}
+                  name="SMA20"
+                />
+              )}
             </ComposedChart>
           </ResponsiveContainer>
         ) : (
