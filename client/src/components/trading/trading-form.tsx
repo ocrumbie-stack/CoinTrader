@@ -111,8 +111,11 @@ export function TradingForm({ className }: TradingFormProps) {
         amount: amount || '10'
       });
       
-      const response = await apiRequest('/api/bots', {
+      const response = await fetch('/api/bots', {
         method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
         body: JSON.stringify({
           userId,
           name: data.name,
@@ -138,8 +141,15 @@ export function TradingForm({ className }: TradingFormProps) {
         })
       });
       
-      console.log('Bot creation response:', response);
-      return response;
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.message || 'Failed to create bot');
+      }
+      
+      const result = await response.json();
+      
+      console.log('Bot creation response:', result);
+      return result;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/bots', userId] });
