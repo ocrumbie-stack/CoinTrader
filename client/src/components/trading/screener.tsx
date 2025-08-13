@@ -567,15 +567,7 @@ export function Screener({ className }: ScreenerProps) {
       </div>
 
       {/* Table Header */}
-      <div 
-        className="grid gap-4 px-4 py-3 bg-trading-panel border-b border-trading-border text-xs font-medium text-text-secondary"
-        style={{
-          gridTemplateColumns: showFilters 
-            ? '200px 120px 120px 120px 80px 80px 100px 100px 100px 120px 120px 80px 140px'
-            : '240px 140px 140px 140px 140px 140px 140px',
-          minWidth: showFilters ? '1260px' : '1020px'
-        }}
-      >
+      <div className={`screener-table-header ${showFilters ? 'with-filters' : 'without-filters'}`}>
         <div>
           <SortButton field="symbol">Symbol</SortButton>
         </div>
@@ -629,13 +621,7 @@ export function Screener({ className }: ScreenerProps) {
           return (
             <div
               key={crypto.symbol}
-              className="grid gap-4 px-4 py-3 border-b border-trading-border hover:bg-trading-panel/50 transition-colors"
-              style={{
-                gridTemplateColumns: showFilters 
-                  ? '200px 120px 120px 120px 80px 80px 100px 100px 100px 120px 120px 80px 140px'
-                  : '240px 140px 140px 140px 140px 140px 140px',
-                minWidth: showFilters ? '1260px' : '1020px'
-              }}
+              className={`screener-table-row ${showFilters ? 'with-filters' : 'without-filters'}`}
             >
               <div className="flex items-center space-x-3">
                 <div className="w-8 h-8 bg-trading-border rounded-full flex items-center justify-center text-xs font-medium">
