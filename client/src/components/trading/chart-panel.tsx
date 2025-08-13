@@ -1,7 +1,7 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { TrendingUp, BarChart3 } from 'lucide-react';
-import { ComposedChart, Bar, Line, XAxis, YAxis, ResponsiveContainer, Tooltip, Cell, Area, AreaChart } from 'recharts';
+import { createChart, ColorType, IChartApi, ISeriesApi } from 'lightweight-charts';
 import { useTrading } from '@/contexts/trading-context';
 import { useWebSocket } from '@/hooks/use-websocket';
 import type { CandlestickData } from '@shared/schema';
@@ -15,6 +15,9 @@ export function ChartPanel({ className }: ChartPanelProps) {
   const [timeframe, setTimeframe] = useState('1m');
   const { selectedSymbol, getCurrentCrypto } = useTrading();
   const { priceUpdates } = useWebSocket();
+  const chartContainerRef = useRef<HTMLDivElement>(null);
+  const chartRef = useRef<IChartApi | null>(null);
+  const candlestickSeriesRef = useRef<ISeriesApi<'Candlestick'> | null>(null);
   
   const currentCrypto = getCurrentCrypto();
   const priceUpdate = priceUpdates.find(p => p.symbol === selectedSymbol);
@@ -29,46 +32,98 @@ export function ChartPanel({ className }: ChartPanelProps) {
     refetchInterval: 30000, // Refresh every 30 seconds
   });
 
-  // Convert candlestick data for proper OHLC visualization
-  const chartData = candlestickData.map(candle => {
-    const open = parseFloat(candle.open);
-    const close = parseFloat(candle.close);
-    const high = parseFloat(candle.high);
-    const low = parseFloat(candle.low);
-    const isGreen = close >= open;
-    
-    return {
-      time: new Date(candle.timestamp).toLocaleTimeString('en-US', { 
-        hour: '2-digit', 
-        minute: '2-digit' 
-      }),
-      timestamp: candle.timestamp,
-      open,
-      high,
-      low,
-      close,
-      volume: parseFloat(candle.volume),
-      isGreen,
+  // Convert candlestick data for TradingView format
+  const chartData = candlestickData.map(candle => ({
+    time: Math.floor(candle.timestamp / 1000), // TradingView expects seconds
+    open: parseFloat(candle.open),
+    high: parseFloat(candle.high),
+    low: parseFloat(candle.low),
+    close: parseFloat(candle.close),
+  }));
+
+  // Initialize TradingView chart
+  useEffect(() => {
+    if (!chartContainerRef.current) return;
+
+    const chart = createChart(chartContainerRef.current, {
+      layout: {
+        background: { type: ColorType.Solid, color: 'transparent' },
+        textColor: '#9ca3af',
+      },
+      grid: {
+        vertLines: { color: '#374151' },
+        horzLines: { color: '#374151' },
+      },
+      crosshair: {
+        mode: 1,
+      },
+      rightPriceScale: {
+        borderColor: '#374151',
+      },
+      timeScale: {
+        borderColor: '#374151',
+      },
+      width: chartContainerRef.current.clientWidth,
+      height: chartContainerRef.current.clientHeight,
+    });
+
+    const candlestickSeries = chart.addCandlestickSeries({
+      upColor: '#22c55e',
+      downColor: '#ef4444',
+      borderDownColor: '#dc2626',
+      borderUpColor: '#16a34a',
+      wickDownColor: '#dc2626',
+      wickUpColor: '#16a34a',
+    });
+
+    chartRef.current = chart;
+    candlestickSeriesRef.current = candlestickSeries;
+
+    // Handle resize
+    const handleResize = () => {
+      if (chartContainerRef.current && chartRef.current) {
+        chartRef.current.applyOptions({
+          width: chartContainerRef.current.clientWidth,
+          height: chartContainerRef.current.clientHeight,
+        });
+      }
     };
-  });
+
+    window.addEventListener('resize', handleResize);
+
+    return () => {
+      window.removeEventListener('resize', handleResize);
+      chart.remove();
+    };
+  }, []);
+
+  // Update chart data
+  useEffect(() => {
+    if (candlestickSeriesRef.current && chartData.length > 0) {
+      candlestickSeriesRef.current.setData(chartData);
+      chartRef.current?.timeScale().fitContent();
+    }
+  }, [chartData]);
 
   // Debug logging
-  if (error) {
-    console.log('Chart error:', {
-      selectedSymbol,
-      encodedSymbol,
-      url: `/api/candlestick/${encodedSymbol}`,
-      error: error.message,
-      candlestickDataLength: candlestickData.length
-    });
-  } else if (candlestickData.length > 0) {
-    console.log('Chart loaded successfully:', {
-      selectedSymbol,
-      encodedSymbol,
-      candlestickDataLength: candlestickData.length,
-      chartDataLength: chartData.length
-    });
-  }
+  useEffect(() => {
+    if (error) {
+      console.log('Chart error:', {
+        selectedSymbol,
+        encodedSymbol,
+        url: `/api/candlestick/${encodedSymbol}`,
+        error: error.message,
+        candlestickDataLength: candlestickData.length
+      });
+    } else if (candlestickData.length > 0) {
+      console.log('TradingView chart loaded:', {
+        selectedSymbol,
+        encodedSymbol,
+        candlestickDataLength: candlestickData.length,
+        chartDataLength: chartData.length
+      });
+    }
+  }, [error, candlestickData, chartData, selectedSymbol, encodedSymbol]);
 
   const getCryptoIcon = (symbol: string) => {
     const colors: Record<string, string> = {
@@ -193,101 +248,10 @@ export function ChartPanel({ className }: ChartPanelProps) {
             </div>
           </div>
         ) : chartData.length > 0 ? (
-          <ResponsiveContainer width="100%" height="100%">
-            <ComposedChart data={chartData} margin={{ top: 20, right: 30, left: 20, bottom: 20 }}>
-              <XAxis 
-                dataKey="time" 
-                axisLine={false}
-                tickLine={false}
-                tick={{ fontSize: 12, fill: '#9ca3af' }}
-                interval="preserveStartEnd"
-              />
-              <YAxis 
-                domain={['dataMin - 50', 'dataMax + 50']}
-                axisLine={false}
-                tickLine={false}
-                tick={{ fontSize: 12, fill: '#9ca3af' }}
-                tickFormatter={(value) => `$${value.toLocaleString()}`}
-              />
-              <Tooltip
-                contentStyle={{
-                  backgroundColor: '#2d2d2d',
-                  border: '1px solid #374151',
-                  borderRadius: '8px',
-                  color: '#ffffff'
-                }}
-                labelFormatter={(label) => `Time: ${label}`}
-                content={({ active, payload, label }) => {
-                  if (active && payload && payload.length > 0) {
-                    const data = payload[0].payload;
-                    return (
-                      <div className="bg-gray-800 border border-gray-600 rounded p-3 text-white text-sm">
-                        <p className="font-medium mb-2">{`Time: ${label}`}</p>
-                        <div className="space-y-1">
-                          <p><span className="text-gray-400">Open:</span> ${data.open.toFixed(2)}</p>
-                          <p><span className="text-gray-400">High:</span> ${data.high.toFixed(2)}</p>
-                          <p><span className="text-gray-400">Low:</span> ${data.low.toFixed(2)}</p>
-                          <p><span className="text-gray-400">Close:</span> ${data.close.toFixed(2)}</p>
-                          <p className={data.isGreen ? 'text-green-400' : 'text-red-400'}>
-                            <span className="text-gray-400">Change:</span> {data.isGreen ? '+' : ''}${(data.close - data.open).toFixed(2)}
-                          </p>
-                        </div>
-                      </div>
-                    );
-                  }
-                  return null;
-                }}
-              />
-              {/* High prices */}
-              <Line 
-                type="linear" 
-                dataKey="high" 
-                stroke="#888888" 
-                strokeWidth={1}
-                dot={false}
-                isAnimationActive={false}
-              />
-              {/* Low prices */}
-              <Line 
-                type="linear" 
-                dataKey="low" 
-                stroke="#888888" 
-                strokeWidth={1}
-                dot={false}
-                isAnimationActive={false}
-              />
-              {/* Close prices as main line */}
-              <Line 
-                type="linear" 
-                dataKey="close" 
-                stroke="#22c55e" 
-                strokeWidth={2}
-                dot={{
-                  fill: '#22c55e',
-                  strokeWidth: 1,
-                  r: 2
-                }}
-                isAnimationActive={false}
-              >
-                {chartData.map((entry, index) => (
-                  <Cell 
-                    key={`cell-${index}`} 
-                    fill={entry.isGreen ? '#22c55e' : '#ef4444'}
-                  />
-                ))}
-              </Line>
-              {/* Open prices overlay */}
-              <Line 
-                type="linear" 
-                dataKey="open" 
-                stroke="#ffffff" 
-                strokeWidth={1}
-                strokeDasharray="2 2"
-                dot={false}
-                isAnimationActive={false}
-              />
-            </ComposedChart>
-          </ResponsiveContainer>
+          <div 
+            ref={chartContainerRef}
+            className="w-full h-full"
+          />
         ) : (
           <div className="absolute inset-0 flex items-center justify-center">
             <div className="text-center">
