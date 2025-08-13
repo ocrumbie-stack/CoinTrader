@@ -85,6 +85,8 @@ Preferred communication style: Simple, everyday language.
 - **Added EMA 200 Support**: Implemented comprehensive EMA 200 functionality including schema updates, technical indicator calculations, screener column display, and advanced filtering options
 - **Fixed Screener Navigation**: Resolved trade button navigation issue to properly route from screener to trading interface with selected cryptocurrency
 - **Enhanced Watchlist Integration**: Added direct watchlist management functionality within screener results with visual feedback
+- **Consolidated Advanced Filters**: Unified screener filters into single "Advanced Filters" interface with custom RSI inputs and separate EMA controls for improved organization
+- **Fixed Table Layout Issues**: Resolved critical responsive table layout problem where toggling advanced filters caused column stacking by implementing explicit CSS grid template columns with fixed minimum widths
 
 
 # External Dependencies
