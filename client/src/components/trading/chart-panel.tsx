@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { TrendingUp, BarChart3 } from 'lucide-react';
-import { createChart, ColorType, IChartApi, ISeriesApi } from 'lightweight-charts';
+import { createChart, ColorType, IChartApi, ISeriesApi, CandlestickSeriesOptions } from 'lightweight-charts';
 import { useTrading } from '@/contexts/trading-context';
 import { useWebSocket } from '@/hooks/use-websocket';
 import type { CandlestickData } from '@shared/schema';
@@ -17,7 +17,7 @@ export function ChartPanel({ className }: ChartPanelProps) {
   const { priceUpdates } = useWebSocket();
   const chartContainerRef = useRef<HTMLDivElement>(null);
   const chartRef = useRef<IChartApi | null>(null);
-  const candlestickSeriesRef = useRef<ISeriesApi<'Candlestick'> | null>(null);
+  const candlestickSeriesRef = useRef<any>(null);
   
   const currentCrypto = getCurrentCrypto();
   const priceUpdate = priceUpdates.find(p => p.symbol === selectedSymbol);
@@ -32,13 +32,10 @@ export function ChartPanel({ className }: ChartPanelProps) {
     refetchInterval: 30000, // Refresh every 30 seconds
   });
 
-  // Convert candlestick data for TradingView format
+  // Convert candlestick data for TradingView area chart format (close price)
   const chartData = candlestickData.map(candle => ({
-    time: Math.floor(candle.timestamp / 1000), // TradingView expects seconds
-    open: parseFloat(candle.open),
-    high: parseFloat(candle.high),
-    low: parseFloat(candle.low),
-    close: parseFloat(candle.close),
+    time: Math.floor(candle.timestamp / 1000) as any, // TradingView expects seconds
+    value: parseFloat(candle.close), // Use close price for area chart
   }));
 
   // Initialize TradingView chart
@@ -67,13 +64,11 @@ export function ChartPanel({ className }: ChartPanelProps) {
       height: chartContainerRef.current.clientHeight,
     });
 
-    const candlestickSeries = chart.addCandlestickSeries({
-      upColor: '#22c55e',
-      downColor: '#ef4444',
-      borderDownColor: '#dc2626',
-      borderUpColor: '#16a34a',
-      wickDownColor: '#dc2626',
-      wickUpColor: '#16a34a',
+    const candlestickSeries = chart.addAreaSeries({
+      topColor: 'rgba(34, 197, 94, 0.56)',
+      bottomColor: 'rgba(34, 197, 94, 0.04)',
+      lineColor: 'rgba(34, 197, 94, 1)',
+      lineWidth: 2,
     });
 
     chartRef.current = chart;
