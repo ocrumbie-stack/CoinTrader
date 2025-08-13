@@ -571,9 +571,9 @@ export function Screener({ className }: ScreenerProps) {
         className="grid gap-4 px-4 py-3 bg-trading-panel border-b border-trading-border text-xs font-medium text-text-secondary"
         style={{
           gridTemplateColumns: showFilters 
-            ? '2fr 1fr 1fr 1fr 1fr 1fr 1fr 1fr 1fr 1fr 1fr 1fr 140px'
-            : '2fr 1fr 1fr 1fr 1fr 1fr 140px',
-          minWidth: showFilters ? '1200px' : '800px'
+            ? '200px 120px 120px 120px 80px 80px 100px 100px 100px 120px 120px 80px 140px'
+            : '240px 140px 140px 140px 140px 140px 140px',
+          minWidth: showFilters ? '1260px' : '1020px'
         }}
       >
         <div>
@@ -632,9 +632,9 @@ export function Screener({ className }: ScreenerProps) {
               className="grid gap-4 px-4 py-3 border-b border-trading-border hover:bg-trading-panel/50 transition-colors"
               style={{
                 gridTemplateColumns: showFilters 
-                  ? '2fr 1fr 1fr 1fr 1fr 1fr 1fr 1fr 1fr 1fr 1fr 1fr 140px'
-                  : '2fr 1fr 1fr 1fr 1fr 1fr 140px',
-                minWidth: showFilters ? '1200px' : '800px'
+                  ? '200px 120px 120px 120px 80px 80px 100px 100px 100px 120px 120px 80px 140px'
+                  : '240px 140px 140px 140px 140px 140px 140px',
+                minWidth: showFilters ? '1260px' : '1020px'
               }}
             >
               <div className="flex items-center space-x-3">
