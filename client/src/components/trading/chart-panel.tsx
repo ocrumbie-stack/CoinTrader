@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { TrendingUp, BarChart3 } from 'lucide-react';
-import { ComposedChart, Bar, Line, XAxis, YAxis, ResponsiveContainer, Tooltip, Cell } from 'recharts';
+import { ComposedChart, Bar, Line, XAxis, YAxis, ResponsiveContainer, Tooltip, Cell, ReferenceLine } from 'recharts';
 import { useTrading } from '@/contexts/trading-context';
 import { useWebSocket } from '@/hooks/use-websocket';
 import type { CandlestickData } from '@shared/schema';
@@ -30,13 +30,25 @@ export function ChartPanel({ className }: ChartPanelProps) {
     refetchInterval: 30000, // Refresh every 30 seconds
   });
 
-  // Convert candlestick data for proper OHLC visualization
+  // Convert candlestick data for proper OHLC visualization with stacked bars
   const chartData = candlestickData.map((candle, index) => {
     const open = parseFloat(candle.open);
     const close = parseFloat(candle.close);
     const high = parseFloat(candle.high);
     const low = parseFloat(candle.low);
     const isGreen = close >= open;
+    
+    // Calculate candlestick components for stacked bar approach
+    const bodyTop = Math.max(open, close);
+    const bodyBottom = Math.min(open, close);
+    const bodyHeight = bodyTop - bodyBottom;
+    
+    // Create stacked segments for complete candlestick
+    const lowerWick = bodyBottom - low;        // Bottom wick
+    const upperWick = high - bodyTop;          // Top wick
+    const lowerWickBase = low;                 // Base for lower wick
+    const bodyBase = bodyBottom;               // Base for body
+    const upperWickBase = bodyTop;             // Base for upper wick
     
     // Simple moving average calculation for last 20 periods
     const sma20 = index >= 19 ? 
@@ -60,6 +72,13 @@ export function ChartPanel({ className }: ChartPanelProps) {
       close,
       volume: parseFloat(candle.volume),
       isGreen,
+      // Candlestick rendering data
+      lowerWick,
+      bodyHeight: Math.max(bodyHeight, 0.1), // Minimum height for doji
+      upperWick,
+      lowerWickBase,
+      bodyBase,
+      upperWickBase,
       // Technical indicators
       sma20: sma20,
     };
@@ -267,62 +286,37 @@ export function ChartPanel({ className }: ChartPanelProps) {
                 }}
               />
               
-              {/* Price area chart for visual appeal */}
-              <defs>
-                <linearGradient id="priceGradient" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor="#22c55e" stopOpacity={0.3}/>
-                  <stop offset="95%" stopColor="#22c55e" stopOpacity={0.05}/>
-                </linearGradient>
-              </defs>
-              
-              {/* High line - lighter stroke */}
-              <Line 
-                type="linear" 
-                dataKey="high" 
-                stroke="#10b981" 
-                strokeWidth={1}
-                strokeOpacity={0.6}
-                dot={false}
+              {/* Lower wicks - thin lines from low to body bottom */}
+              <Bar 
+                dataKey="lowerWick"
+                stackId="candle"
                 isAnimationActive={false}
-                connectNulls={false}
-                name="High"
+                maxBarSize={1}
+                fill="#666666"
               />
               
-              {/* Low line - lighter stroke */}
-              <Line 
-                type="linear" 
-                dataKey="low" 
-                stroke="#ef4444" 
-                strokeWidth={1}
-                strokeOpacity={0.6}
-                dot={false}
+              {/* Candlestick bodies - main colored bars */}
+              <Bar 
+                dataKey="bodyHeight"
+                stackId="candle"
                 isAnimationActive={false}
-                connectNulls={false}
-                name="Low"
-              />
+                maxBarSize={8}
+              >
+                {chartData.map((entry, index) => (
+                  <Cell 
+                    key={`body-${index}`} 
+                    fill={entry.isGreen ? '#22c55e' : '#ef4444'}
+                  />
+                ))}
+              </Bar>
               
-              {/* Main close price line */}
-              <Line 
-                type="linear" 
-                dataKey="close" 
-                stroke="#22c55e" 
-                strokeWidth={2}
-                dot={false}
+              {/* Upper wicks - thin lines from body top to high */}
+              <Bar 
+                dataKey="upperWick"
+                stackId="candle"
                 isAnimationActive={false}
-                name="Close Price"
-              />
-              
-              {/* Open price line - thinner */}
-              <Line 
-                type="linear" 
-                dataKey="open" 
-                stroke="#64748b" 
-                strokeWidth={1}
-                strokeOpacity={0.7}
-                dot={false}
-                isAnimationActive={false}
-                strokeDasharray="2 2"
-                name="Open"
+                maxBarSize={1}
+                fill="#666666"
               />
               
               {/* SMA20 indicator line */}
