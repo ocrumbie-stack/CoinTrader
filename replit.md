@@ -80,6 +80,7 @@ Preferred communication style: Simple, everyday language.
 - **Added Navigation to Bots Page**: Integrated sidebar navigation to Bots page for consistent user experience across all sections
 - **Implemented Settings Modal**: Added functional settings dialog with theme, notifications, sound, and auto-refresh controls
 - **Fixed Limit Price Interface**: Resolved auto-updating placeholder issue in limit order price field, now shows static placeholder with market price reference
+- **Enhanced Order Book**: Fixed real-time WebSocket updates with dynamic bid/ask data that reflects current market prices and realistic trading depth
 
 
 # External Dependencies
