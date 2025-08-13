@@ -43,10 +43,10 @@ Preferred communication style: Simple, everyday language.
   - Sort by price, volume, change, and other metrics
   - Quick watchlist management and trading access
   - Advanced filters for volume thresholds
-- **Automated Trading Bots** - Fully integrated bot system embedded in the main trading interface
-  - **Seamless Integration**: Bots are selectable as an order type alongside Market, Limit, and Stop orders
-  - **Smart Configuration**: Bot creation automatically inherits trading pair and amount from main form
-  - **Streamlined Workflow**: No separate trading pair or amount fields needed in bot creation dialog
+- **Automated Trading Bots** - Two-tier bot system with creation and execution separation
+  - **Creation Hub**: Dedicated Bots tab for creating and configuring trading bots with full parameter control
+  - **Execution Interface**: Trading form features bot dropdown for selecting and executing existing bots
+  - **Clean Separation**: Bot creation in Bots tab, bot execution in trading interface for optimal workflow
 
   - Grid Bot: Buy low, sell high within price ranges
   - DCA Bot: Dollar-cost averaging at regular intervals
@@ -69,6 +69,7 @@ Preferred communication style: Simple, everyday language.
 - **Implemented Trading Context**: Created centralized state management using React Context to replace individual hook instances
 - **Enhanced User Experience**: Cryptocurrency selection now instantly updates across trading form, charts, and bot integration
 - **Improved State Synchronization**: All trading components now share unified state preventing conflicts between multiple hook instances
+- **Restructured Bot System**: Separated bot creation (Bots tab) from bot execution (trading form dropdown) for cleaner workflow and better user experience
 
 
 # External Dependencies
