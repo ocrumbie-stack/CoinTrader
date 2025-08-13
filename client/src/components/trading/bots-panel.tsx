@@ -57,7 +57,7 @@ const BOT_TYPES = {
   momentum: { name: 'Momentum Bot', icon: '🚀', description: 'Follow price momentum using MACD' },
   rsi: { name: 'RSI Bot', icon: '📊', description: 'Trade based on RSI overbought/oversold' },
   macd: { name: 'MACD Bot', icon: '📉', description: 'Trade on MACD crossover signals' },
-  ema: { name: 'EMA Bot', icon: '📊', description: 'Triple EMA strategy with fast, slow, and long-term signals' }
+  ema: { name: 'EMA Bot', icon: '📊', description: 'EMA crossover: Buy when Fast crosses above Slow with both above Long' }
 };
 
 export function BotsPanel({ className }: BotsPanelProps) {

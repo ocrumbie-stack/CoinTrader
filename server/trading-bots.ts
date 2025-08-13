@@ -45,6 +45,10 @@ export interface BotStats {
   totalVolume: string;
   winRate: number;
   lastExecuted?: Date;
+  // EMA tracking for crossover detection
+  lastFastEma?: number;
+  lastSlowEma?: number;
+  lastLongEma?: number;
 }
 
 export class TradingBotEngine {
@@ -355,16 +359,31 @@ export class TradingBotEngine {
   } {
     const { fastEma = 12, slowEma = 26, longEma = 50, baseAmount = '10' } = bot.config;
     
-    // Calculate EMAs (simplified calculation for demo)
+    // Calculate current EMAs (simplified calculation for demo)
     const fastEmaValue = this.calculateSimpleEMA(currentPrice, fastEma);
     const slowEmaValue = this.calculateSimpleEMA(currentPrice, slowEma);
     const longEmaValue = this.calculateSimpleEMA(currentPrice, longEma);
     
-    // Triple EMA strategy:
-    // Buy: Fast > Slow > Long (uptrend alignment)
-    // Sell: Fast < Slow < Long (downtrend alignment)
-    const shouldBuy = fastEmaValue > slowEmaValue && slowEmaValue > longEmaValue;
-    const shouldSell = fastEmaValue < slowEmaValue && slowEmaValue < longEmaValue;
+    // Get previous EMA values for crossover detection
+    const prevFastEma = bot.stats.lastFastEma || fastEmaValue;
+    const prevSlowEma = bot.stats.lastSlowEma || slowEmaValue;
+    const prevLongEma = bot.stats.lastLongEma || longEmaValue;
+    
+    // EMA Crossover strategy:
+    // Buy: Fast crosses above Slow AND both Fast and Slow are above Long (uptrend confirmation)
+    const fastCrossedAboveSlow = prevFastEma <= prevSlowEma && fastEmaValue > slowEmaValue;
+    const bothAboveLong = fastEmaValue > longEmaValue && slowEmaValue > longEmaValue;
+    const shouldBuy = fastCrossedAboveSlow && bothAboveLong;
+    
+    // Sell: Fast crosses below Slow OR either Fast or Slow drops below Long
+    const fastCrossedBelowSlow = prevFastEma >= prevSlowEma && fastEmaValue < slowEmaValue;
+    const eitherBelowLong = fastEmaValue < longEmaValue || slowEmaValue < longEmaValue;
+    const shouldSell = fastCrossedBelowSlow || eitherBelowLong;
+    
+    // Update bot stats with current EMA values for next iteration
+    bot.stats.lastFastEma = fastEmaValue;
+    bot.stats.lastSlowEma = slowEmaValue;
+    bot.stats.lastLongEma = longEmaValue;
     
     return {
       shouldBuy,
