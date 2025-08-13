@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { TrendingUp, BarChart3 } from 'lucide-react';
-import { ComposedChart, Bar, Line, XAxis, YAxis, ResponsiveContainer, Tooltip, Cell } from 'recharts';
+import { LineChart, Line, XAxis, YAxis, ResponsiveContainer, Tooltip } from 'recharts';
 import { useTrading } from '@/contexts/trading-context';
 import { useWebSocket } from '@/hooks/use-websocket';
 import type { CandlestickData } from '@shared/schema';
@@ -230,7 +230,7 @@ export function ChartPanel({ className }: ChartPanelProps) {
           </div>
         ) : chartData.length > 0 ? (
           <ResponsiveContainer width="100%" height="100%">
-            <ComposedChart data={chartData} margin={{ top: 20, right: 30, left: 20, bottom: 20 }}>
+            <LineChart data={chartData} margin={{ top: 20, right: 30, left: 20, bottom: 20 }}>
               <XAxis 
                 dataKey="time" 
                 axisLine={false}
@@ -278,23 +278,18 @@ export function ChartPanel({ className }: ChartPanelProps) {
                 }}
               />
               
-              {/* Candlestick bodies as bars positioned at bodyBottom */}
-              <Bar 
-                dataKey="bodyHeight"
-                fill="#22c55e"
+              {/* Price line (close price) */}
+              <Line 
+                type="linear" 
+                dataKey="close" 
+                stroke="#22c55e" 
+                strokeWidth={2}
+                dot={false}
                 isAnimationActive={false}
-                maxBarSize={8}
-              >
-                {chartData.map((entry, index) => (
-                  <Cell 
-                    key={`cell-${index}`} 
-                    fill={entry.isGreen ? '#22c55e' : '#ef4444'}
-                  />
-                ))}
-
-              </Bar>
+                name="Price"
+              />
               
-              {/* High/low wicks as reference lines */}
+              {/* High/low reference lines */}
               <Line 
                 type="linear" 
                 dataKey="high" 
@@ -302,6 +297,8 @@ export function ChartPanel({ className }: ChartPanelProps) {
                 strokeWidth={1}
                 dot={false}
                 isAnimationActive={false}
+                strokeDasharray="3 3"
+                name="High"
               />
               <Line 
                 type="linear" 
@@ -310,6 +307,8 @@ export function ChartPanel({ className }: ChartPanelProps) {
                 strokeWidth={1}
                 dot={false}
                 isAnimationActive={false}
+                strokeDasharray="3 3"
+                name="Low"
               />
               
               {/* SMA20 indicator line */}
@@ -324,7 +323,7 @@ export function ChartPanel({ className }: ChartPanelProps) {
                   name="SMA20"
                 />
               )}
-            </ComposedChart>
+            </LineChart>
           </ResponsiveContainer>
         ) : (
           <div className="absolute inset-0 flex items-center justify-center">
