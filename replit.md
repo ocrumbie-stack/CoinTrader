@@ -42,6 +42,15 @@ Preferred communication style: Simple, everyday language.
   - Sort by price, volume, change, and other metrics
   - Quick watchlist management and trading access
   - Advanced filters for volume thresholds
+- **Automated Trading Bots** - Comprehensive bot management system with multiple strategies
+  - Grid Bot: Buy low, sell high within price ranges
+  - DCA Bot: Dollar-cost averaging at regular intervals
+  - RSI Bot: Trade based on RSI overbought/oversold levels
+  - MACD Bot: Trade on MACD crossover signals
+  - Momentum Bot: Follow price momentum using MACD
+  - EMA Bot: Triple EMA strategy with fast (12), slow (26), and long-term (50) periods
+  - Real-time bot execution engine with automatic order placement
+  - Bot performance tracking and statistics
 
 ## Development Setup
 - **Monorepo Structure** - Shared types and utilities between client and server

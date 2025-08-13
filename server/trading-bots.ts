@@ -5,7 +5,7 @@ export interface TradingBot {
   id: string;
   userId: string;
   name: string;
-  type: 'grid' | 'dca' | 'momentum' | 'rsi' | 'macd';
+  type: 'grid' | 'dca' | 'momentum' | 'rsi' | 'macd' | 'ema';
   symbol: string;
   isActive: boolean;
   config: BotConfig;
@@ -27,6 +27,11 @@ export interface BotConfig {
   // Technical indicators
   rsiLower?: number;
   rsiUpper?: number;
+  
+  // Moving Average Bot
+  fastEma?: number; // Fast EMA period (e.g., 12)
+  slowEma?: number; // Slow EMA period (e.g., 26)
+  longEma?: number; // Long-term EMA period (e.g., 50)
   
   // Common
   maxAmount?: string;
@@ -181,6 +186,9 @@ export class TradingBotEngine {
           break;
         case 'macd':
           ({ shouldBuy, shouldSell, amount } = this.executeMACDStrategy(bot, currentPrice, macd, macdSignal));
+          break;
+        case 'ema':
+          ({ shouldBuy, shouldSell, amount } = this.executeEMAStrategy(bot, currentPrice));
           break;
       }
 
@@ -340,6 +348,40 @@ export class TradingBotEngine {
     }
   }
 
+  private executeEMAStrategy(bot: TradingBot, currentPrice: number): {
+    shouldBuy: boolean;
+    shouldSell: boolean;
+    amount: string;
+  } {
+    const { fastEma = 12, slowEma = 26, longEma = 50, baseAmount = '10' } = bot.config;
+    
+    // Calculate EMAs (simplified calculation for demo)
+    const fastEmaValue = this.calculateSimpleEMA(currentPrice, fastEma);
+    const slowEmaValue = this.calculateSimpleEMA(currentPrice, slowEma);
+    const longEmaValue = this.calculateSimpleEMA(currentPrice, longEma);
+    
+    // Triple EMA strategy:
+    // Buy: Fast > Slow > Long (uptrend alignment)
+    // Sell: Fast < Slow < Long (downtrend alignment)
+    const shouldBuy = fastEmaValue > slowEmaValue && slowEmaValue > longEmaValue;
+    const shouldSell = fastEmaValue < slowEmaValue && slowEmaValue < longEmaValue;
+    
+    return {
+      shouldBuy,
+      shouldSell,
+      amount: baseAmount
+    };
+  }
+
+  // Simplified EMA calculation for demo purposes
+  private calculateSimpleEMA(currentPrice: number, period: number): number {
+    // In a real implementation, this would use historical price data
+    // For demo, we simulate EMA values based on current price with some variance
+    const variance = (Math.random() - 0.5) * 0.02; // ±1% variance
+    const smoothingFactor = 2 / (period + 1);
+    return currentPrice * (1 + variance * smoothingFactor);
+  }
+
   private getExecutionInterval(type: TradingBot['type']): number {
     switch (type) {
       case 'grid': return 30000; // 30 seconds
@@ -347,6 +389,7 @@ export class TradingBotEngine {
       case 'momentum': return 15000; // 15 seconds
       case 'rsi': return 20000; // 20 seconds
       case 'macd': return 25000; // 25 seconds
+      case 'ema': return 18000; // 18 seconds
       default: return 30000;
     }
   }

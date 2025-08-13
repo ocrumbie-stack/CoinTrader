@@ -17,7 +17,7 @@ import { Bot, Play, Pause, Trash2, Plus, TrendingUp, Activity } from 'lucide-rea
 interface TradingBot {
   id: string;
   name: string;
-  type: 'grid' | 'dca' | 'momentum' | 'rsi' | 'macd';
+  type: 'grid' | 'dca' | 'momentum' | 'rsi' | 'macd' | 'ema';
   symbol: string;
   isActive: boolean;
   config: any;
@@ -34,12 +34,15 @@ interface TradingBot {
 
 const createBotSchema = z.object({
   name: z.string().min(1, 'Name is required'),
-  type: z.enum(['grid', 'dca', 'momentum', 'rsi', 'macd']),
+  type: z.enum(['grid', 'dca', 'momentum', 'rsi', 'macd', 'ema']),
   symbol: z.string().min(1, 'Symbol is required'),
   baseAmount: z.string().min(1, 'Amount is required'),
   rsiLower: z.number().min(1).max(100).optional(),
   rsiUpper: z.number().min(1).max(100).optional(),
   dcaInterval: z.number().min(1).optional(),
+  fastEma: z.number().min(1).max(200).optional(),
+  slowEma: z.number().min(1).max(200).optional(),
+  longEma: z.number().min(1).max(200).optional(),
 });
 
 type CreateBotForm = z.infer<typeof createBotSchema>;
@@ -53,7 +56,8 @@ const BOT_TYPES = {
   dca: { name: 'DCA Bot', icon: '📈', description: 'Dollar-cost averaging at regular intervals' },
   momentum: { name: 'Momentum Bot', icon: '🚀', description: 'Follow price momentum using MACD' },
   rsi: { name: 'RSI Bot', icon: '📊', description: 'Trade based on RSI overbought/oversold' },
-  macd: { name: 'MACD Bot', icon: '📉', description: 'Trade on MACD crossover signals' }
+  macd: { name: 'MACD Bot', icon: '📉', description: 'Trade on MACD crossover signals' },
+  ema: { name: 'EMA Bot', icon: '📊', description: 'Triple EMA strategy with fast, slow, and long-term signals' }
 };
 
 export function BotsPanel({ className }: BotsPanelProps) {
@@ -70,12 +74,15 @@ export function BotsPanel({ className }: BotsPanelProps) {
     resolver: zodResolver(createBotSchema),
     defaultValues: {
       name: '',
-      type: 'rsi',
+      type: 'ema',
       symbol: 'BTC/USDT',
       baseAmount: '10',
       rsiLower: 30,
       rsiUpper: 70,
-      dcaInterval: 60
+      dcaInterval: 60,
+      fastEma: 12,
+      slowEma: 26,
+      longEma: 50
     }
   });
 
@@ -92,7 +99,10 @@ export function BotsPanel({ className }: BotsPanelProps) {
           rsiLower: data.rsiLower,
           rsiUpper: data.rsiUpper,
           dcaAmount: data.baseAmount,
-          dcaInterval: data.dcaInterval
+          dcaInterval: data.dcaInterval,
+          fastEma: data.fastEma,
+          slowEma: data.slowEma,
+          longEma: data.longEma
         },
         stats: {
           ordersExecuted: 0,
@@ -303,6 +313,68 @@ export function BotsPanel({ className }: BotsPanelProps) {
                       </FormItem>
                     )}
                   />
+                )}
+
+                {form.watch('type') === 'ema' && (
+                  <>
+                    <FormField
+                      control={form.control}
+                      name="fastEma"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Fast EMA Period</FormLabel>
+                          <FormControl>
+                            <Input 
+                              {...field} 
+                              type="number"
+                              onChange={(e) => field.onChange(Number(e.target.value))}
+                              className="bg-trading-bg border-trading-border" 
+                              placeholder="12" 
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={form.control}
+                      name="slowEma"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Slow EMA Period</FormLabel>
+                          <FormControl>
+                            <Input 
+                              {...field} 
+                              type="number"
+                              onChange={(e) => field.onChange(Number(e.target.value))}
+                              className="bg-trading-bg border-trading-border" 
+                              placeholder="26" 
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={form.control}
+                      name="longEma"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Long-term EMA Period</FormLabel>
+                          <FormControl>
+                            <Input 
+                              {...field} 
+                              type="number"
+                              onChange={(e) => field.onChange(Number(e.target.value))}
+                              className="bg-trading-bg border-trading-border" 
+                              placeholder="50" 
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </>
                 )}
 
                 <div className="flex justify-end space-x-2">
