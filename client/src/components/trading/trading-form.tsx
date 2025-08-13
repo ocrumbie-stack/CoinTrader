@@ -358,10 +358,12 @@ export function TradingForm({ className }: TradingFormProps) {
         {/* Price Input (for limit orders) */}
         {orderType === 'limit' && (
           <div>
-            <label className="block text-xs text-text-secondary mb-2">Price (USDT)</label>
+            <label className="block text-xs text-text-secondary mb-2">
+              Price (USDT) • Market: ${currentPrice}
+            </label>
             <Input
               type="text"
-              placeholder={currentPrice}
+              placeholder="Enter limit price"
               value={price}
               onChange={(e) => setPrice(e.target.value)}
               className="font-mono bg-trading-bg border-trading-border focus:border-trading-buy"
