@@ -29,18 +29,13 @@ export function ChartPanel({ className }: ChartPanelProps) {
     refetchInterval: 30000, // Refresh every 30 seconds
   });
 
-  // Convert candlestick data for chart with proper body positioning
+  // Convert candlestick data for proper OHLC visualization
   const chartData = candlestickData.map(candle => {
     const open = parseFloat(candle.open);
     const close = parseFloat(candle.close);
     const high = parseFloat(candle.high);
     const low = parseFloat(candle.low);
     const isGreen = close >= open;
-    
-    // Calculate body range - from open to close
-    const bodyLow = Math.min(open, close);
-    const bodyHigh = Math.max(open, close);
-    const bodyHeight = Math.abs(close - open);
     
     return {
       time: new Date(candle.timestamp).toLocaleTimeString('en-US', { 
@@ -54,10 +49,6 @@ export function ChartPanel({ className }: ChartPanelProps) {
       close,
       volume: parseFloat(candle.volume),
       isGreen,
-      // For candlestick body rendering
-      bodyLow,
-      bodyHigh,
-      bodyHeight: bodyHeight || 1, // Ensure minimum height for doji candles
     };
   });
 
@@ -247,37 +238,51 @@ export function ChartPanel({ className }: ChartPanelProps) {
                   return null;
                 }}
               />
-              {/* Candlestick visualization using bars for close price */}
-              <Bar 
-                dataKey="close"
-                fill="#22c55e"
-                stroke="#000000"
+              {/* High prices */}
+              <Line 
+                type="linear" 
+                dataKey="high" 
+                stroke="#888888" 
                 strokeWidth={1}
+                dot={false}
                 isAnimationActive={false}
-                maxBarSize={8}
+              />
+              {/* Low prices */}
+              <Line 
+                type="linear" 
+                dataKey="low" 
+                stroke="#888888" 
+                strokeWidth={1}
+                dot={false}
+                isAnimationActive={false}
+              />
+              {/* Close prices as main line */}
+              <Line 
+                type="linear" 
+                dataKey="close" 
+                stroke="#22c55e" 
+                strokeWidth={2}
+                dot={{
+                  fill: '#22c55e',
+                  strokeWidth: 1,
+                  r: 2
+                }}
+                isAnimationActive={false}
               >
                 {chartData.map((entry, index) => (
                   <Cell 
                     key={`cell-${index}`} 
                     fill={entry.isGreen ? '#22c55e' : '#ef4444'}
-                    stroke={entry.isGreen ? '#16a34a' : '#dc2626'}
                   />
                 ))}
-              </Bar>
-              {/* High and low wicks as line chart */}
+              </Line>
+              {/* Open prices overlay */}
               <Line 
                 type="linear" 
-                dataKey="high" 
-                stroke="#999999" 
+                dataKey="open" 
+                stroke="#ffffff" 
                 strokeWidth={1}
-                dot={false}
-                isAnimationActive={false}
-              />
-              <Line 
-                type="linear" 
-                dataKey="low" 
-                stroke="#999999" 
-                strokeWidth={1}
+                strokeDasharray="2 2"
                 dot={false}
                 isAnimationActive={false}
               />
