@@ -30,18 +30,13 @@ export function ChartPanel({ className }: ChartPanelProps) {
     refetchInterval: 30000, // Refresh every 30 seconds
   });
 
-  // Convert candlestick data for proper OHLC visualization using bars for bodies
+  // Convert candlestick data for proper OHLC visualization
   const chartData = candlestickData.map((candle, index) => {
     const open = parseFloat(candle.open);
     const close = parseFloat(candle.close);
     const high = parseFloat(candle.high);
     const low = parseFloat(candle.low);
     const isGreen = close >= open;
-    
-    // Create proper candlestick body from open to close
-    const bodyBottom = Math.min(open, close);
-    const bodyTop = Math.max(open, close);
-    const bodyHeight = bodyTop - bodyBottom || 0.5; // Minimum height for doji
     
     // Simple moving average calculation for last 20 periods
     const sma20 = index >= 19 ? 
@@ -65,12 +60,6 @@ export function ChartPanel({ className }: ChartPanelProps) {
       close,
       volume: parseFloat(candle.volume),
       isGreen,
-      // For proper candlestick body rendering
-      bodyBottom,
-      bodyHeight,
-      // Wick data
-      upperWick: high - bodyTop,
-      lowerWick: bodyBottom - low,
       // Technical indicators
       sma20: sma20,
     };
@@ -278,29 +267,62 @@ export function ChartPanel({ className }: ChartPanelProps) {
                 }}
               />
               
-              {/* Candlestick bodies - positioned correctly at bodyBottom */}
-              <Bar 
-                dataKey="bodyHeight"
-                isAnimationActive={false}
-                maxBarSize={6}
-              >
-                {chartData.map((entry, index) => (
-                  <Cell 
-                    key={`cell-${index}`} 
-                    fill={entry.isGreen ? '#22c55e' : '#ef4444'}
-                  />
-                ))}
-              </Bar>
+              {/* Price area chart for visual appeal */}
+              <defs>
+                <linearGradient id="priceGradient" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="5%" stopColor="#22c55e" stopOpacity={0.3}/>
+                  <stop offset="95%" stopColor="#22c55e" stopOpacity={0.05}/>
+                </linearGradient>
+              </defs>
               
-              {/* Price line (close price) - thinner for combination with bars */}
+              {/* High line - lighter stroke */}
+              <Line 
+                type="linear" 
+                dataKey="high" 
+                stroke="#10b981" 
+                strokeWidth={1}
+                strokeOpacity={0.6}
+                dot={false}
+                isAnimationActive={false}
+                connectNulls={false}
+                name="High"
+              />
+              
+              {/* Low line - lighter stroke */}
+              <Line 
+                type="linear" 
+                dataKey="low" 
+                stroke="#ef4444" 
+                strokeWidth={1}
+                strokeOpacity={0.6}
+                dot={false}
+                isAnimationActive={false}
+                connectNulls={false}
+                name="Low"
+              />
+              
+              {/* Main close price line */}
               <Line 
                 type="linear" 
                 dataKey="close" 
-                stroke="#ffffff" 
-                strokeWidth={1}
+                stroke="#22c55e" 
+                strokeWidth={2}
                 dot={false}
                 isAnimationActive={false}
-                name="Close"
+                name="Close Price"
+              />
+              
+              {/* Open price line - thinner */}
+              <Line 
+                type="linear" 
+                dataKey="open" 
+                stroke="#64748b" 
+                strokeWidth={1}
+                strokeOpacity={0.7}
+                dot={false}
+                isAnimationActive={false}
+                strokeDasharray="2 2"
+                name="Open"
               />
               
               {/* SMA20 indicator line */}
