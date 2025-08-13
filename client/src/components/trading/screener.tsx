@@ -297,7 +297,7 @@ export function Screener({ className }: ScreenerProps) {
   );
 
   return (
-    <div className={cn("flex-1 bg-trading-bg flex flex-col", className)}>
+    <div className={cn("flex-1 bg-trading-bg flex flex-col min-w-0", className)}>
       {/* Header */}
       <div className="h-12 bg-trading-panel border-b border-trading-border flex items-center justify-between px-4">
         <h2 className="text-lg font-semibold">Crypto Screener</h2>
@@ -550,7 +550,7 @@ export function Screener({ className }: ScreenerProps) {
 
       {/* Table Header */}
       <div className={cn(
-        "grid gap-4 px-4 py-3 bg-trading-panel border-b border-trading-border text-xs font-medium text-text-secondary",
+        "grid gap-4 px-4 py-3 bg-trading-panel border-b border-trading-border text-xs font-medium text-text-secondary min-w-max",
         showFilters ? "grid-cols-13" : "grid-cols-8"
       )}>
         <div className="col-span-2">
@@ -594,7 +594,7 @@ export function Screener({ className }: ScreenerProps) {
       </div>
 
       {/* Table Body */}
-      <div className="flex-1 overflow-auto">
+      <div className="flex-1 overflow-x-auto overflow-y-auto min-w-0">
         {filteredAndSortedCryptos.map((crypto) => {
           const priceChange = parseFloat(crypto.priceChange24h || '0');
           const isPositive = priceChange >= 0;
@@ -607,7 +607,7 @@ export function Screener({ className }: ScreenerProps) {
             <div
               key={crypto.symbol}
               className={cn(
-                "grid gap-4 px-4 py-3 border-b border-trading-border hover:bg-trading-panel/50 transition-colors",
+                "grid gap-4 px-4 py-3 border-b border-trading-border hover:bg-trading-panel/50 transition-colors min-w-max",
                 showFilters ? "grid-cols-13" : "grid-cols-8"
               )}
             >
