@@ -28,6 +28,7 @@ Preferred communication style: Simple, everyday language.
 - **Real-time Updates** - WebSocket connections broadcast price changes and order book updates
 - **Query Caching** - Client-side caching with automatic invalidation and background refetching
 - **Type Safety** - Shared schema types between frontend and backend using Zod validation
+- **Centralized State** - Trading context provider ensures synchronized state across all components
 
 ## Trading Features
 - **Order Management** - Support for market, limit, and stop orders with partial fills
@@ -60,6 +61,13 @@ Preferred communication style: Simple, everyday language.
 - **Hot Reloading** - Development server with automatic restart and browser refresh
 - **TypeScript Configuration** - Strict type checking with path mapping for clean imports
 - **Build Process** - Separate client and server builds with optimized production bundles
+- **Context Architecture** - React Context API for shared trading state management
+
+## Recent Changes (August 2025)
+- **Fixed Cryptocurrency Selection**: Resolved critical issue where clicking cryptocurrencies in watchlist didn't update trading interface
+- **Implemented Trading Context**: Created centralized state management using React Context to replace individual hook instances
+- **Enhanced User Experience**: Cryptocurrency selection now instantly updates across trading form, charts, and bot integration
+- **Improved State Synchronization**: All trading components now share unified state preventing conflicts between multiple hook instances
 
 # External Dependencies
 

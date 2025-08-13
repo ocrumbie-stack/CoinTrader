@@ -195,7 +195,7 @@ export function Watchlist({ className }: WatchlistProps) {
                     "text-xs",
                     changeNum >= 0 ? "text-profit" : "text-loss"
                   )}>
-                    {formatChange(crypto.priceChange24h)}
+                    {formatChange(crypto.priceChange24h || undefined)}
                   </div>
                 </div>
               </div>

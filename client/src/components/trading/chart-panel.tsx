@@ -93,7 +93,7 @@ export function ChartPanel({ className }: ChartPanelProps) {
               "text-sm",
               changeNum >= 0 ? "text-profit" : "text-loss"
             )}>
-              {formatChange(priceUpdate?.priceChange24h || currentCrypto?.priceChange24h)}
+              {formatChange(priceUpdate?.priceChange24h || currentCrypto?.priceChange24h || undefined)}
             </div>
           </div>
           
@@ -101,19 +101,19 @@ export function ChartPanel({ className }: ChartPanelProps) {
             <div>
               <span className="text-text-secondary">24h High:</span>
               <span className="font-mono ml-1">
-                {formatPrice(priceUpdate?.high24h || currentCrypto?.high24h)}
+                {formatPrice(priceUpdate?.high24h || currentCrypto?.high24h || undefined)}
               </span>
             </div>
             <div>
               <span className="text-text-secondary">24h Low:</span>
               <span className="font-mono ml-1">
-                {formatPrice(priceUpdate?.low24h || currentCrypto?.low24h)}
+                {formatPrice(priceUpdate?.low24h || currentCrypto?.low24h || undefined)}
               </span>
             </div>
             <div>
               <span className="text-text-secondary">Volume:</span>
               <span className="font-mono ml-1">
-                {formatPrice(priceUpdate?.volume24h || currentCrypto?.volume24h)}
+                {formatPrice(priceUpdate?.volume24h || currentCrypto?.volume24h || undefined)}
               </span>
             </div>
           </div>
