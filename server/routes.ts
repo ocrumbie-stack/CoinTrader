@@ -273,42 +273,58 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Get candlestick data (mock data for now)
-  app.get("/api/candlestick/:symbol", async (req, res) => {
+  // Get candlestick data with optional timeframe support
+  app.get("/api/candlestick/:symbol/:timeframe?", async (req, res) => {
     try {
-      const { symbol } = req.params;
+      const { symbol, timeframe = '1m' } = req.params;
       const crypto = await storage.getCryptocurrency(symbol);
       
       if (!crypto) {
         return res.status(404).json({ message: "Cryptocurrency not found" });
       }
 
-      // Generate mock candlestick data
+      // Generate realistic candlestick data based on timeframe
       const now = Date.now();
       const candlesticks: CandlestickData[] = [];
       const basePrice = parseFloat(crypto.currentPrice);
       
-      for (let i = 100; i >= 0; i--) {
-        const timestamp = now - (i * 60000); // 1 minute intervals
-        const volatility = 0.001; // 0.1% volatility
-        const open = basePrice * (1 + (Math.random() - 0.5) * volatility);
-        const high = open * (1 + Math.random() * volatility);
-        const low = open * (1 - Math.random() * volatility);
-        const close = open * (1 + (Math.random() - 0.5) * volatility);
-        const volume = Math.random() * 100;
+      // Timeframe configurations
+      const timeframeConfig: Record<string, { interval: number, count: number, volatility: number }> = {
+        '1m': { interval: 60000, count: 101, volatility: 0.001 },
+        '5m': { interval: 300000, count: 101, volatility: 0.002 },
+        '15m': { interval: 900000, count: 101, volatility: 0.003 },
+        '1h': { interval: 3600000, count: 101, volatility: 0.005 },
+        '4h': { interval: 14400000, count: 101, volatility: 0.008 },
+        '1d': { interval: 86400000, count: 101, volatility: 0.015 }
+      };
+      
+      const config = timeframeConfig[timeframe] || timeframeConfig['1m'];
+      
+      for (let i = config.count - 1; i >= 0; i--) {
+        const timestamp = now - (i * config.interval);
+        const volatility = config.volatility;
+        
+        // Create more realistic price movement with trends
+        const trendFactor = Math.sin(i / 20) * 0.002; // Add subtle trend
+        const open = basePrice * (1 + (Math.random() - 0.5) * volatility + trendFactor);
+        const high = open * (1 + Math.random() * volatility * 2);
+        const low = open * (1 - Math.random() * volatility * 2);
+        const close = open * (1 + (Math.random() - 0.5) * volatility + trendFactor * 0.5);
+        const volume = Math.random() * 100 * (1 + volatility * 100);
 
         candlesticks.push({
           timestamp,
-          open: open.toFixed(2),
-          high: high.toFixed(2),
-          low: low.toFixed(2),
-          close: close.toFixed(2),
+          open: Math.max(open, 0).toFixed(2),
+          high: Math.max(high, open, close).toFixed(2),
+          low: Math.max(Math.min(low, open, close), 0.01).toFixed(2),
+          close: Math.max(close, 0).toFixed(2),
           volume: volume.toFixed(2)
         });
       }
 
       res.json(candlesticks);
     } catch (error) {
+      console.error('Candlestick API error:', error);
       res.status(500).json({ message: "Failed to fetch candlestick data" });
     }
   });
