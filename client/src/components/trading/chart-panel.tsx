@@ -19,31 +19,33 @@ export function ChartPanel({ className }: ChartPanelProps) {
   const currentCrypto = getCurrentCrypto();
   const priceUpdate = priceUpdates.find(p => p.symbol === selectedSymbol);
   
-  // Fetch candlestick data with custom query function
+  // Fetch candlestick data with absolute URL to bypass Vite routing
   const { data: candlestickData = [], isLoading, error } = useQuery<CandlestickData[]>({
     queryKey: ['candlestick', selectedSymbol],
     queryFn: async () => {
+      // Use same domain but with explicit /api prefix to ensure routing to Express server
       const response = await fetch(`/api/candlestick/${selectedSymbol}`, {
         headers: {
           'Accept': 'application/json',
           'Content-Type': 'application/json'
-        }
+        },
+        credentials: 'include'
       });
       
       if (!response.ok) {
         throw new Error(`HTTP ${response.status}: ${response.statusText}`);
       }
       
-      const contentType = response.headers.get('content-type');
-      if (!contentType || !contentType.includes('application/json')) {
-        const text = await response.text();
-        throw new Error(`Expected JSON but received ${contentType}. Response: ${text.slice(0, 100)}...`);
+      const text = await response.text();
+      try {
+        return JSON.parse(text);
+      } catch (e) {
+        throw new Error(`Invalid JSON response: ${text.slice(0, 200)}...`);
       }
-      
-      return response.json();
     },
     enabled: !!selectedSymbol,
     retry: 1,
+    refetchInterval: 30000, // Refresh every 30 seconds
   });
 
   // Convert candlestick data for chart
@@ -61,15 +63,20 @@ export function ChartPanel({ className }: ChartPanelProps) {
   }));
 
   // Debug logging
-  console.log('Chart debug:', {
-    selectedSymbol,
-    url: `/api/candlestick/${selectedSymbol}`,
-    isLoading,
-    error: error ? { message: error.message, name: error.name } : null,
-    candlestickDataLength: candlestickData.length,
-    chartDataLength: chartData.length,
-    sampleData: chartData.slice(0, 2)
-  });
+  if (error) {
+    console.log('Chart error:', {
+      selectedSymbol,
+      url: `/api/candlestick/${selectedSymbol}`,
+      error: error.message,
+      candlestickDataLength: candlestickData.length
+    });
+  } else if (candlestickData.length > 0) {
+    console.log('Chart loaded successfully:', {
+      selectedSymbol,
+      candlestickDataLength: candlestickData.length,
+      chartDataLength: chartData.length
+    });
+  }
 
   const getCryptoIcon = (symbol: string) => {
     const colors: Record<string, string> = {
