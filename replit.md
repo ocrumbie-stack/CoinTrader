@@ -82,6 +82,9 @@ Preferred communication style: Simple, everyday language.
 - **Fixed Limit Price Interface**: Resolved auto-updating placeholder issue in limit order price field, now shows static placeholder with market price reference
 - **Enhanced Order Book**: Fixed real-time WebSocket updates with dynamic bid/ask data that reflects current market prices and realistic trading depth
 - **Improved Screener Filter Organization**: Separated basic filtering (Filters button) from advanced technical analysis (Technical button) to eliminate duplicate information and improve user experience
+- **Added EMA 200 Support**: Implemented comprehensive EMA 200 functionality including schema updates, technical indicator calculations, screener column display, and advanced filtering options
+- **Fixed Screener Navigation**: Resolved trade button navigation issue to properly route from screener to trading interface with selected cryptocurrency
+- **Enhanced Watchlist Integration**: Added direct watchlist management functionality within screener results with visual feedback
 
 
 # External Dependencies

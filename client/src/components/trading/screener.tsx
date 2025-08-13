@@ -741,7 +741,7 @@ export function Screener({ className }: ScreenerProps) {
                   onClick={(e) => {
                     e.stopPropagation();
                     setSelectedSymbol(crypto.symbol);
-                    navigate('/trading');
+                    navigate('/');
                   }}
                   className="opacity-0 group-hover:opacity-100 transition-opacity bg-trading-buy border-trading-buy hover:bg-trading-buy/90 text-white text-xs"
                   data-testid={`button-trade-${crypto.symbol}`}
