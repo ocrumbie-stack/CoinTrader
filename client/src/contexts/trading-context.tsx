@@ -18,7 +18,7 @@ interface TradingContextType {
   createOrder: (orderData: {
     symbol: string;
     side: 'buy' | 'sell';
-    type: 'market' | 'limit' | 'stop';
+    type: 'market' | 'limit';
     amount: string;
     price?: string;
     total?: string;
@@ -74,7 +74,7 @@ export function TradingProvider({ children }: { children: ReactNode }) {
     mutationFn: async (orderData: {
       symbol: string;
       side: 'buy' | 'sell';
-      type: 'market' | 'limit' | 'stop';
+      type: 'market' | 'limit';
       amount: string;
       price?: string;
       total?: string;

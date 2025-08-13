@@ -31,7 +31,9 @@ Preferred communication style: Simple, everyday language.
 - **Centralized State** - Trading context provider ensures synchronized state across all components
 
 ## Trading Features
-- **Order Management** - Support for market, limit, and stop orders with partial fills
+- **Order Management** - Support for market, limit, and bot execution orders with comprehensive risk management
+- **Take Profit/Stop Loss** - Advanced TP/SL functionality with percentage-based, price-based, and trailing stop options
+- **Risk Management** - Integrated TP/SL controls available for all order types including bot executions
 - **Portfolio Tracking** - Real-time balance calculations and P&L tracking
 - **Watchlist System** - Customizable cryptocurrency monitoring
 - **Order Book** - Live bid/ask data with depth visualization
@@ -70,6 +72,9 @@ Preferred communication style: Simple, everyday language.
 - **Enhanced User Experience**: Cryptocurrency selection now instantly updates across trading form, charts, and bot integration
 - **Improved State Synchronization**: All trading components now share unified state preventing conflicts between multiple hook instances
 - **Restructured Bot System**: Separated bot creation (Bots tab) from bot execution (trading form dropdown) for cleaner workflow and better user experience
+- **Added Take Profit/Stop Loss**: Comprehensive TP/SL functionality with percentage-based and price-based options for all order types
+- **Integrated Trailing Stops**: Trailing stop functionality integrated into stop loss dropdown for streamlined risk management
+- **Simplified Order Types**: Removed stop orders, keeping only Market, Limit, and Bot execution with TP/SL available for all types
 
 
 # External Dependencies

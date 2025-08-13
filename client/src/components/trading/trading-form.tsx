@@ -33,7 +33,7 @@ interface TradingBot {
 
 export function TradingForm({ className }: TradingFormProps) {
   const [side, setSide] = useState<'buy' | 'sell'>('buy');
-  const [orderType, setOrderType] = useState<'market' | 'limit' | 'stop' | 'bot'>('market');
+  const [orderType, setOrderType] = useState<'market' | 'limit' | 'bot'>('market');
   const [amount, setAmount] = useState('');
   const [price, setPrice] = useState('');
   const [total, setTotal] = useState('');
@@ -186,7 +186,7 @@ export function TradingForm({ className }: TradingFormProps) {
     createOrder({
       symbol: selectedSymbol,
       side,
-      type: orderType as 'market' | 'limit' | 'stop',
+      type: orderType as 'market' | 'limit',
       amount,
       price: orderType === 'limit' ? price : undefined,
       total,
@@ -267,7 +267,7 @@ export function TradingForm({ className }: TradingFormProps) {
       <form onSubmit={handleSubmit} className="p-4 space-y-4">
         {/* Order Type */}
         <div className="flex bg-trading-bg rounded-lg p-1 gap-1">
-          {(['market', 'limit', 'stop', 'bot'] as const).map((type) => (
+          {(['market', 'limit', 'bot'] as const).map((type) => (
             <button
               key={type}
               type="button"
@@ -401,9 +401,8 @@ export function TradingForm({ className }: TradingFormProps) {
         )}
 
         {/* Take Profit / Stop Loss Section */}
-        {orderType !== 'bot' && (
-          <div className="space-y-3 pt-2 border-t border-trading-border">
-            <div className="text-xs font-medium text-text-secondary mb-3">Risk Management</div>
+        <div className="space-y-3 pt-2 border-t border-trading-border">
+          <div className="text-xs font-medium text-text-secondary mb-3">Risk Management</div>
             
             {/* Take Profit */}
             <div className="space-y-2">
@@ -519,10 +518,7 @@ export function TradingForm({ className }: TradingFormProps) {
                 </div>
               )}
             </div>
-
-
-          </div>
-        )}
+        </div>
         
         {/* Submit Button */}
         <Button
