@@ -8,6 +8,9 @@ const DEMO_USER_ID = 'demo-user-123';
 
 export function useTrading() {
   const [selectedSymbol, setSelectedSymbol] = useState('BTC/USDT');
+  
+  // Debug logging for state changes
+  console.log('useTrading - Current selectedSymbol:', selectedSymbol);
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
@@ -129,9 +132,15 @@ export function useTrading() {
     return { totalBalance, totalPnL };
   }, [portfolio, cryptocurrencies]);
 
+  // Debug function to verify state updates
+  const handleSetSelectedSymbol = (symbol: string) => {
+    console.log('useTrading - Setting symbol to:', symbol);
+    setSelectedSymbol(symbol);
+  };
+
   return {
     selectedSymbol,
-    setSelectedSymbol,
+    setSelectedSymbol: handleSetSelectedSymbol,
     cryptocurrencies,
     orders: orders.slice(0, 10), // Recent orders
     portfolio,
