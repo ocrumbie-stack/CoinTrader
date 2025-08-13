@@ -12,7 +12,7 @@ interface ScreenerProps {
   className?: string;
 }
 
-type SortField = 'symbol' | 'price' | 'change24h' | 'volume24h' | 'high24h' | 'low24h' | 'rsi' | 'macd' | 'ma20' | 'ma50' | 'ma200' | 'ema_distance';
+type SortField = 'symbol' | 'price' | 'change24h' | 'change5m' | 'change1h' | 'volume24h' | 'high24h' | 'low24h' | 'rsi' | 'macd' | 'ma20' | 'ma50' | 'ma200' | 'ema_distance';
 type SortDirection = 'asc' | 'desc';
 
 export function Screener({ className }: ScreenerProps) {
@@ -578,6 +578,12 @@ export function Screener({ className }: ScreenerProps) {
           <SortButton field="change24h">24h Change</SortButton>
         </div>
         <div className="text-right">
+          <SortButton field="change5m">5m Change</SortButton>
+        </div>
+        <div className="text-right">
+          <SortButton field="change1h">1hr Change</SortButton>
+        </div>
+        <div className="text-right">
           <SortButton field="volume24h">Volume</SortButton>
         </div>
         {showFilters && (
@@ -625,6 +631,12 @@ export function Screener({ className }: ScreenerProps) {
               </div>
               <div className={cn("text-right text-sm", isPositive ? "text-profit" : "text-loss")}>
                 {isPositive ? '+' : ''}{priceChange.toFixed(2)}%
+              </div>
+              <div className={cn("text-right text-sm", parseFloat(crypto.priceChange5m || '0') >= 0 ? "text-profit" : "text-loss")}>
+                {parseFloat(crypto.priceChange5m || '0') >= 0 ? '+' : ''}{parseFloat(crypto.priceChange5m || '0').toFixed(2)}%
+              </div>
+              <div className={cn("text-right text-sm", parseFloat(crypto.priceChange1h || '0') >= 0 ? "text-profit" : "text-loss")}>
+                {parseFloat(crypto.priceChange1h || '0') >= 0 ? '+' : ''}{parseFloat(crypto.priceChange1h || '0').toFixed(2)}%
               </div>
               <div className="text-right text-sm">
                 ${parseFloat(crypto.volume24h || '0').toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}

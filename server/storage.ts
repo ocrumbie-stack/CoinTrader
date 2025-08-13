@@ -80,6 +80,8 @@ export class MemStorage implements IStorage {
         name: 'Bitcoin',
         currentPrice: '43250.00',
         priceChange24h: '2.3',
+        priceChange5m: '0.8',
+        priceChange1h: '1.2',
         volume24h: '28456.78',
         high24h: '43890.50',
         low24h: '42156.20'
@@ -90,6 +92,8 @@ export class MemStorage implements IStorage {
         name: 'Ethereum',
         currentPrice: '2580.50',
         priceChange24h: '1.8',
+        priceChange5m: '-0.3',
+        priceChange1h: '0.6',
         volume24h: '15234.56',
         high24h: '2620.80',
         low24h: '2534.20'
@@ -100,6 +104,8 @@ export class MemStorage implements IStorage {
         name: 'Cardano',
         currentPrice: '0.485',
         priceChange24h: '-0.9',
+        priceChange5m: '0.1',
+        priceChange1h: '-0.4',
         volume24h: '8934.12',
         high24h: '0.495',
         low24h: '0.478'
@@ -110,6 +116,8 @@ export class MemStorage implements IStorage {
         name: 'Polkadot',
         currentPrice: '6.42',
         priceChange24h: '0.7',
+        priceChange5m: '0.2',
+        priceChange1h: '0.5',
         volume24h: '5678.90',
         high24h: '6.58',
         low24h: '6.35'
@@ -120,6 +128,8 @@ export class MemStorage implements IStorage {
         name: 'Solana',
         currentPrice: '98.75',
         priceChange24h: '5.2',
+        priceChange5m: '1.8',
+        priceChange1h: '3.1',
         volume24h: '12345.67',
         high24h: '102.30',
         low24h: '94.80'
@@ -130,6 +140,8 @@ export class MemStorage implements IStorage {
         name: 'Polygon',
         currentPrice: '0.824',
         priceChange24h: '-2.1',
+        priceChange5m: '-0.7',
+        priceChange1h: '-1.2',
         volume24h: '6789.45',
         high24h: '0.851',
         low24h: '0.812'
@@ -140,6 +152,8 @@ export class MemStorage implements IStorage {
         name: 'Avalanche',
         currentPrice: '36.45',
         priceChange24h: '3.7',
+        priceChange5m: '0.9',
+        priceChange1h: '2.1',
         volume24h: '4567.89',
         high24h: '37.20',
         low24h: '35.10'
@@ -150,6 +164,8 @@ export class MemStorage implements IStorage {
         name: 'Chainlink',
         currentPrice: '14.89',
         priceChange24h: '-1.5',
+        priceChange5m: '0.3',
+        priceChange1h: '-0.8',
         volume24h: '3456.78',
         high24h: '15.25',
         low24h: '14.60'
@@ -160,6 +176,8 @@ export class MemStorage implements IStorage {
         name: 'Cosmos',
         currentPrice: '9.67',
         priceChange24h: '2.9',
+        priceChange5m: '0.4',
+        priceChange1h: '1.1',
         volume24h: '2345.67',
         high24h: '9.95',
         low24h: '9.35'
@@ -170,6 +188,8 @@ export class MemStorage implements IStorage {
         name: 'Uniswap',
         currentPrice: '7.23',
         priceChange24h: '-3.2',
+        priceChange5m: '-0.5',
+        priceChange1h: '-1.8',
         volume24h: '1987.65',
         high24h: '7.56',
         low24h: '7.12'
@@ -192,6 +212,8 @@ export class MemStorage implements IStorage {
         high24h: crypto.high24h || '0',
         low24h: crypto.low24h || '0',
         priceChange24h: crypto.priceChange24h || '0',
+        priceChange5m: crypto.priceChange5m || '0',
+        priceChange1h: crypto.priceChange1h || '0',
         updatedAt: new Date()
       });
     });

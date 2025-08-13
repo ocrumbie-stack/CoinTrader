@@ -17,6 +17,8 @@ export const cryptocurrencies = pgTable("cryptocurrencies", {
   name: text("name").notNull(),
   currentPrice: decimal("current_price", { precision: 20, scale: 8 }).notNull(),
   priceChange24h: decimal("price_change_24h", { precision: 10, scale: 4 }).default("0"),
+  priceChange5m: decimal("price_change_5m", { precision: 10, scale: 4 }).default("0"),
+  priceChange1h: decimal("price_change_1h", { precision: 10, scale: 4 }).default("0"),
   volume24h: decimal("volume_24h", { precision: 20, scale: 8 }).default("0"),
   high24h: decimal("high_24h", { precision: 20, scale: 8 }).default("0"),
   low24h: decimal("low_24h", { precision: 20, scale: 8 }).default("0"),
