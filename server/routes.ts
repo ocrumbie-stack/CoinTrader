@@ -296,17 +296,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post("/api/bots", async (req, res) => {
     try {
-      console.log('Bot creation request body:', req.body);
       const botData = insertTradingBotSchema.parse(req.body);
-      console.log('Parsed bot data:', botData);
-      
       const bot = await botEngine.createBot(botData.userId, {
         name: botData.name,
         type: botData.type as any,
         symbol: botData.symbol,
         config: botData.config as any
       });
-      console.log('Created bot:', bot);
       res.json(bot);
     } catch (error) {
       console.error('Bot creation error:', error);

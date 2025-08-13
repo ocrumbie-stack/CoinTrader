@@ -103,14 +103,6 @@ export function TradingForm({ className }: TradingFormProps) {
 
   const createBotMutation = useMutation({
     mutationFn: async (data: CreateBotForm) => {
-      console.log('Creating bot with data:', {
-        userId,
-        name: data.name,
-        type: data.type,
-        symbol: selectedSymbol,
-        amount: amount || '10'
-      });
-      
       const response = await fetch('/api/bots', {
         method: 'POST',
         headers: {
@@ -146,10 +138,7 @@ export function TradingForm({ className }: TradingFormProps) {
         throw new Error(errorData.message || 'Failed to create bot');
       }
       
-      const result = await response.json();
-      
-      console.log('Bot creation response:', result);
-      return result;
+      return await response.json();
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/bots', userId] });

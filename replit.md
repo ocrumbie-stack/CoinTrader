@@ -42,9 +42,10 @@ Preferred communication style: Simple, everyday language.
   - Sort by price, volume, change, and other metrics
   - Quick watchlist management and trading access
   - Advanced filters for volume thresholds
-- **Automated Trading Bots** - Integrated bot system seamlessly embedded in the trading interface
-  - **Integrated Bot Creation**: Bots are now selectable as an order type alongside Market, Limit, and Stop orders
-  - Bot creation automatically uses current trading pair and trade amount from the main trading form
+- **Automated Trading Bots** - Fully integrated bot system embedded in the main trading interface
+  - **Seamless Integration**: Bots are selectable as an order type alongside Market, Limit, and Stop orders
+  - **Smart Configuration**: Bot creation automatically inherits trading pair and amount from main form
+  - **Streamlined Workflow**: No separate trading pair or amount fields needed in bot creation dialog
   - Grid Bot: Buy low, sell high within price ranges
   - DCA Bot: Dollar-cost averaging at regular intervals
   - RSI Bot: Trade based on RSI overbought/oversold levels
