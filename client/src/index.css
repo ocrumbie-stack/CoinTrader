@@ -166,15 +166,15 @@
   .screener-table-row.with-filters,
   .screener-table-header.with-filters {
     grid-template-columns: 
-      220px  /* Symbol */
-      110px  /* Price */
-      110px  /* 24h Change */
-      110px  /* 5m Change */
-      110px  /* 1hr Change */
-      130px  /* Volume */
+      200px  /* Symbol */
+      100px  /* Price */
+      100px  /* 24h Change */
+      100px  /* 5m Change */
+      100px  /* 1hr Change */
+      120px  /* Volume */
       80px   /* RSI */
-      110px  /* High */
-      110px  /* Low */
+      100px  /* High */
+      100px  /* Low */
       140px; /* Actions */
   }
   
