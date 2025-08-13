@@ -5,7 +5,7 @@ export function Bots() {
   return (
     <TradingProvider>
       <div className="h-screen bg-trading-bg flex">
-        <BotsPanel />
+        <BotsPanel className="w-full" />
       </div>
     </TradingProvider>
   );

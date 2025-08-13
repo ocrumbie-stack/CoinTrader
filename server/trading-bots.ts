@@ -161,7 +161,9 @@ export class TradingBotEngine {
         type: bot.type as TradingBot['type'],
         isActive: bot.isActive || false,
         config: bot.config as BotConfig,
-        stats: bot.stats as BotStats
+        stats: bot.stats as BotStats,
+        createdAt: bot.createdAt || new Date(),
+        updatedAt: bot.updatedAt || new Date()
       });
     });
     
@@ -469,7 +471,7 @@ export class TradingBotEngine {
 
     botSpecificOrders.forEach(order => {
       const amount = parseFloat(order.amount);
-      const price = parseFloat(order.price);
+      const price = parseFloat(order.price || '0');
       
       if (order.side === 'buy') {
         totalBought += amount;
@@ -527,8 +529,8 @@ export class TradingBotEngine {
         const stopValue = parseFloat(stopLoss.price);
         slTriggered = totalCurrentValue <= stopValue;
       } else if (stopLoss.type === 'trailing') {
-        const trailingPercent = parseFloat(stopLoss.trailingPercent || stopLoss.price);
-        const trailingStopValue = parseFloat(bot.stats.highWaterMark) * (1 - trailingPercent / 100);
+        const trailingPercent = parseFloat(stopLoss.trailingPercent || stopLoss.price || '2');
+        const trailingStopValue = parseFloat(bot.stats.highWaterMark || '0') * (1 - trailingPercent / 100);
         slTriggered = totalCurrentValue <= trailingStopValue;
       }
       

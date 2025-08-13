@@ -237,7 +237,8 @@ export function BotsPanel({ className }: BotsPanelProps) {
   };
 
   return (
-    <div className={cn("p-4 space-y-4 overflow-y-auto", className)}>
+    <div className={cn("flex flex-col h-full", className)}>
+      <div className="p-4 flex-shrink-0 border-b border-trading-border">
       <div className="flex items-center justify-between">
         <h2 className="text-lg font-semibold text-text-primary">Trading Bots</h2>
         <Dialog open={createDialogOpen} onOpenChange={setCreateDialogOpen}>
@@ -590,9 +591,12 @@ export function BotsPanel({ className }: BotsPanelProps) {
         </Dialog>
       </div>
 
-      <div className="text-sm text-text-secondary">
-        {bots.filter(bot => bot.isActive).length} of {bots.length} bots running
+        <div className="text-sm text-text-secondary">
+          {bots.filter(bot => bot.isActive).length} of {bots.length} bots running
+        </div>
       </div>
+
+      <div className="flex-1 overflow-y-auto p-4">
 
       {bots.length === 0 ? (
         <div className="text-center py-8 space-y-3">
@@ -705,6 +709,7 @@ export function BotsPanel({ className }: BotsPanelProps) {
           ))}
         </div>
       )}
+      </div>
     </div>
   );
 }
